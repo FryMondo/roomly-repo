@@ -58,6 +58,7 @@ const DEFAULT_SCALE = {
   'media-service': 1,
   'hotel-service': 1,
   'booking-service': 1,
+  frontend: 1,
   loadtest: 0,
 };
 
@@ -69,6 +70,7 @@ const HOST_PORT_SERVICES = new Set([
   'gateway-lb',
   'hotel-service',
   'booking-service',
+  'frontend',
   'tempo',
   'otel-collector',
   'loki',
@@ -172,6 +174,8 @@ function planFromConf(scale) {
   for (const name of PYTHON_SERVICES) {
     add(name, scale[name] ?? 0);
   }
+
+  add('frontend', scale.frontend ?? 0);
 
   // Single host entrypoint in front of gateway replica(s).
   if ((scale.gateway ?? 0) > 0) {
@@ -304,6 +308,9 @@ function cmdUp() {
   if (pythonToBuild.length) {
     dockerCompose([], 'build', ...pythonToBuild);
   }
+  if (services.includes('frontend')) {
+    dockerCompose([], 'build', 'frontend');
+  }
   const longRunning = services.filter((s) => s !== 'loadtest');
   dockerCompose(
     [],
@@ -321,6 +328,9 @@ function cmdUp() {
   }
   console.log('');
   console.log('Roomly is up (prod mode)');
+  if (services.includes('frontend')) {
+    console.log(`  Frontend:      http://localhost:${env('FRONTEND_PORT', '5173')}`);
+  }
   if (services.includes('gateway')) {
     console.log(`  Gateway:       http://localhost:${env('GATEWAY_PORT', '3000')}`);
     console.log(`  Swagger:       http://localhost:${env('GATEWAY_PORT', '3000')}/docs`);
@@ -363,6 +373,9 @@ function cmdDev() {
   if (pythonToBuild.length) {
     dockerCompose([COMPOSE_DEV_FILE], 'build', ...pythonToBuild);
   }
+  if (services.includes('frontend')) {
+    dockerCompose([COMPOSE_DEV_FILE], 'build', 'frontend');
+  }
   if (detached.length) {
     dockerCompose(
       [COMPOSE_DEV_FILE],
@@ -371,6 +384,9 @@ function cmdDev() {
       ...scaleArgsFor(counts, detached),
       ...detached,
     );
+    if (services.includes('frontend')) {
+      console.log(`Frontend (Vite HMR): http://localhost:${env('FRONTEND_PORT', '5173')}`);
+    }
   }
   // Start before Nest watch attaches TTY; k6 setup() waits for /health.
   if (wantLoadtest) {
@@ -428,7 +444,7 @@ function cmdDown(extra = []) {
 
 function cmdBuild() {
   ensureEnv();
-  dockerCompose([], 'build', 'gateway', ...PYTHON_SERVICES);
+  dockerCompose([], 'build', 'gateway', ...PYTHON_SERVICES, 'frontend');
 }
 
 function cmdLogs(services = []) {
@@ -445,13 +461,13 @@ function cmdHelp() {
   console.log(`Roomly — quick commands (cross-platform Node CLI)
 
   npm run up          start from infra/docker/services.conf (detached, prod)
-  npm run dev         same profile + Nest watch
+  npm run dev         same profile + Nest watch / Vite HMR
   npm run auth:keys   generate local JWT RSA private key (once; skip if exists)
   npm run infra       force postgres, redis, rabbitmq, s3mock
   npm run obs         force observability stack
   npm run loadtest    k6 load test against gateway-lb (one-shot)
   npm run down        stop all services
-  npm run build:apps  rebuild Nest + Python service images
+  npm run build:apps  rebuild Nest + Python + Frontend images
   npm run logs        follow logs (optional: npm run logs -- gateway)
   npm run ps          show running containers
   npm run roomly -- help
