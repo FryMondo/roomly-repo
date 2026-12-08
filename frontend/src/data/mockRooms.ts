@@ -1,5 +1,5 @@
 import type { Room, RoomAmenities } from '@/types';
-import { createEditorialSceneUrl } from './mockImages';
+import { addDaysToIso, getTodayInTimezone } from '@/utils/stayDates';
 
 const DEFAULT_ROOM_AMENITIES: RoomAmenities = {
   airConditioning: false,
@@ -22,27 +22,18 @@ function makeRoomAmenities(enabled: (keyof RoomAmenities)[]): RoomAmenities {
   return result;
 }
 
-function addDaysIso(baseDate: Date, offsetDays: number): string {
-  const copy = new Date(
-    Date.UTC(baseDate.getUTCFullYear(), baseDate.getUTCMonth(), baseDate.getUTCDate() + offsetDays),
-  );
-  return copy.toISOString().slice(0, 10);
+const TODAY_ISO = getTodayInTimezone();
+
+function addDaysIso(offsetDays: number): string {
+  return addDaysToIso(TODAY_ISO, offsetDays);
 }
 
-const NOW = new Date();
-
-function makeRoomPhoto(title: string, subtitle: string, accent: string, bgStart: string) {
-  return createEditorialSceneUrl({
-    title,
-    subtitle,
-    accent,
-    bgStart,
-    bgEnd: '#0f172a',
-  });
+function unsplash(photoId: string): string {
+  return `https://images.unsplash.com/${photoId}?auto=format&fit=crop&w=1200&q=80`;
 }
 
 export const MOCK_ROOMS: Room[] = [
-  // Hotel 1: SmartHouse Київ (7 rooms -> tests 6/page pagination on RoomsPage + bookedPeriods + maintenance)
+  // Hotel 1: SmartHouse Київ (10 rooms -> pagination by 6, filters, dates, comparison)
   {
     id: 'room-101',
     hotelId: 'hotel-1',
@@ -56,14 +47,14 @@ export const MOCK_ROOMS: Room[] = [
     images: [
       {
         id: 'r101-1',
-        url: makeRoomPhoto('Standard — №101', 'Двоспальне ліжко та робоча зона', '#2dd4bf', '#115e59'),
+        url: unsplash('photo-1611892440504-42a792e24d32'),
         alt: 'Номер Standard №101 у SmartHouse Київ',
         order: 1,
         isCover: true,
       },
       {
         id: 'r101-2',
-        url: makeRoomPhoto('Standard — №101', 'Сучасна ванна кімната', '#38bdf8', '#0f3d5e'),
+        url: unsplash('photo-1552321554-5fefe8c9ef14'),
         alt: 'Ванна кімната номера №101',
         order: 2,
       },
@@ -92,21 +83,21 @@ export const MOCK_ROOMS: Room[] = [
     images: [
       {
         id: 'r123-1',
-        url: makeRoomPhoto('Deluxe — №123', 'Панорамне вікно та king-size ліжко', '#f59e0b', '#134e4a'),
+        url: unsplash('photo-1590490360182-c33d57733427'),
         alt: 'Номер Deluxe №123',
         order: 1,
         isCover: true,
       },
       {
         id: 'r123-2',
-        url: makeRoomPhoto('Deluxe — №123', 'Лаунж-крісло і робочий стіл', '#2dd4bf', '#1e293b'),
+        url: unsplash('photo-1560185893-a55cbc8c57e8'),
         alt: 'Робоча та лаунж-зона в номері Deluxe №123',
         order: 2,
       },
       {
         id: 'r123-3',
-        url: makeRoomPhoto('Deluxe — №123', 'Балкон із видом на Хрещатик', '#38bdf8', '#0f3d5e'),
-        alt: 'Вид з балкона номера №123',
+        url: unsplash('photo-1584132967334-10e028bd69f7'),
+        alt: 'Вид із балкона номера №123',
         order: 3,
       },
     ],
@@ -123,8 +114,8 @@ export const MOCK_ROOMS: Room[] = [
     ]),
     operationalStatus: 'active',
     bookedPeriods: [
-      { checkIn: addDaysIso(NOW, 2), checkOut: addDaysIso(NOW, 5) },
-      { checkIn: addDaysIso(NOW, 14), checkOut: addDaysIso(NOW, 18) },
+      { checkIn: addDaysIso(2), checkOut: addDaysIso(5) },
+      { checkIn: addDaysIso(14), checkOut: addDaysIso(18) },
     ],
   },
   {
@@ -140,10 +131,16 @@ export const MOCK_ROOMS: Room[] = [
     images: [
       {
         id: 'r204-1',
-        url: makeRoomPhoto('Family — №204', 'Двокімнатний сімейний номер', '#34d399', '#14532d'),
+        url: unsplash('photo-1596394516093-501ba68a0ba6'),
         alt: 'Сімейний номер №204',
         order: 1,
         isCover: true,
+      },
+      {
+        id: 'r204-2',
+        url: unsplash('photo-1560185007-cde436f6a4d0'),
+        alt: 'Вітальня сімейного номера №204',
+        order: 2,
       },
     ],
     amenities: makeRoomAmenities([
@@ -157,7 +154,7 @@ export const MOCK_ROOMS: Room[] = [
       'soundproofing',
     ]),
     operationalStatus: 'active',
-    bookedPeriods: [{ checkIn: addDaysIso(NOW, 8), checkOut: addDaysIso(NOW, 11) }],
+    bookedPeriods: [{ checkIn: addDaysIso(8), checkOut: addDaysIso(11) }],
   },
   {
     id: 'room-104',
@@ -172,14 +169,14 @@ export const MOCK_ROOMS: Room[] = [
     images: [
       {
         id: 'r305-1',
-        url: makeRoomPhoto('Suite — №305', 'Люкс із панорамною вітальнею', '#fbbf24', '#3f2e1f'),
+        url: unsplash('photo-1591088398332-8a7791972843'),
         alt: 'Люкс №305',
         order: 1,
         isCover: true,
       },
       {
         id: 'r305-2',
-        url: makeRoomPhoto('Suite — №305', 'Спальня представницького класу', '#f59e0b', '#1e293b'),
+        url: unsplash('photo-1582719478250-c89cae4dc85b'),
         alt: 'Спальня люкса №305',
         order: 2,
       },
@@ -225,7 +222,7 @@ export const MOCK_ROOMS: Room[] = [
     images: [
       {
         id: 'r218-1',
-        url: makeRoomPhoto('Deluxe — №218', 'Тихий номер з видом у двір', '#2dd4bf', '#134e4a'),
+        url: unsplash('photo-1618773928121-c32242e63f39'),
         alt: 'Номер Deluxe №218',
         order: 1,
         isCover: true,
@@ -253,7 +250,7 @@ export const MOCK_ROOMS: Room[] = [
     images: [
       {
         id: 'r220-1',
-        url: makeRoomPhoto('Family — №220', 'Простора кімната для родини', '#34d399', '#0f766e'),
+        url: unsplash('photo-1560448204-e02f11c3d0e2'),
         alt: 'Номер Family №220',
         order: 1,
         isCover: true,
@@ -263,8 +260,107 @@ export const MOCK_ROOMS: Room[] = [
     operationalStatus: 'active',
     bookedPeriods: [],
   },
+  {
+    id: 'room-108',
+    hotelId: 'hotel-1',
+    roomNumber: '115',
+    roomType: 'Standard',
+    pricePerNight: 2050,
+    capacity: 2,
+    areaSqm: 24,
+    description: 'Покращений Standard із двома окремими ліжками та швидким Wi-Fi для колег.',
+    images: [
+      {
+        id: 'r115-1',
+        url: unsplash('photo-1505693416388-ac5ce068fe85'),
+        alt: 'Номер Standard №115',
+        order: 1,
+        isCover: true,
+      },
+    ],
+    amenities: makeRoomAmenities(['airConditioning', 'tv', 'privateBathroom', 'workDesk', 'safe']),
+    operationalStatus: 'active',
+    bookedPeriods: [
+      { checkIn: addDaysIso(2), checkOut: addDaysIso(4) },
+      { checkIn: addDaysIso(4), checkOut: addDaysIso(6) },
+    ],
+  },
+  {
+    id: 'room-109',
+    hotelId: 'hotel-1',
+    roomNumber: '228',
+    roomType: 'Deluxe',
+    pricePerNight: 3150,
+    capacity: 3,
+    areaSqm: 34,
+    description: 'Кутовий Deluxe із панорамними вікнами на два боки та лаунж-диваном.',
+    images: [
+      {
+        id: 'r228-1',
+        url: unsplash('photo-1631049307264-da0ec9d70304'),
+        alt: 'Номер Deluxe №228',
+        order: 1,
+        isCover: true,
+      },
+      {
+        id: 'r228-2',
+        url: unsplash('photo-1552321554-5fefe8c9ef14'),
+        alt: 'Ванна кімната номера №228',
+        order: 2,
+      },
+    ],
+    amenities: makeRoomAmenities([
+      'airConditioning',
+      'tv',
+      'balcony',
+      'minibar',
+      'privateBathroom',
+      'workDesk',
+    ]),
+    operationalStatus: 'active',
+    bookedPeriods: [{ checkIn: addDaysIso(-1), checkOut: addDaysIso(3) }],
+  },
+  {
+    id: 'room-110',
+    hotelId: 'hotel-1',
+    roomNumber: '401',
+    roomType: 'Suite',
+    pricePerNight: 6400,
+    capacity: 5,
+    areaSqm: 68,
+    description: 'Пентхаус-люкс із просторою терасою, обіднім столом та гардеробною.',
+    images: [
+      {
+        id: 'r401s-1',
+        url: unsplash('photo-1584132915807-fd1f5fbc078f'),
+        alt: 'Пентхаус-люкс №401',
+        order: 1,
+        isCover: true,
+      },
+      {
+        id: 'r401s-2',
+        url: unsplash('photo-1578683010236-d716f9a3f461'),
+        alt: 'Вітальня люкса №401',
+        order: 2,
+      },
+    ],
+    amenities: makeRoomAmenities([
+      'airConditioning',
+      'tv',
+      'balcony',
+      'minibar',
+      'privateBathroom',
+      'workDesk',
+      'safe',
+      'hairdryer',
+      'coffeeMaker',
+      'soundproofing',
+    ]),
+    operationalStatus: 'active',
+    bookedPeriods: [{ checkIn: addDaysIso(5), checkOut: addDaysIso(9) }],
+  },
 
-  // Hotel 2: Гранд Готель Львів
+  // Hotel 2: Гранд Готель Львів (9 rooms)
   {
     id: 'room-201',
     hotelId: 'hotel-2',
@@ -277,7 +373,7 @@ export const MOCK_ROOMS: Room[] = [
     images: [
       {
         id: 'r201-1',
-        url: makeRoomPhoto('Standard — №12', 'Класичний львівський інтер’єр', '#fbbf24', '#3f2e1f'),
+        url: unsplash('photo-1522771739844-6a9f6d5f14af'),
         alt: 'Номер №12 у Гранд Готелі Львів',
         order: 1,
         isCover: true,
@@ -285,7 +381,7 @@ export const MOCK_ROOMS: Room[] = [
     ],
     amenities: makeRoomAmenities(['airConditioning', 'tv', 'privateBathroom', 'hairdryer']),
     operationalStatus: 'active',
-    bookedPeriods: [{ checkIn: addDaysIso(NOW, 4), checkOut: addDaysIso(NOW, 7) }],
+    bookedPeriods: [{ checkIn: addDaysIso(4), checkOut: addDaysIso(7) }],
   },
   {
     id: 'room-202',
@@ -299,10 +395,16 @@ export const MOCK_ROOMS: Room[] = [
     images: [
       {
         id: 'r202-1',
-        url: makeRoomPhoto('Suite — №24', 'Панорамний люкс на проспект Свободи', '#fbbf24', '#431407'),
+        url: unsplash('photo-1578683010236-d716f9a3f461'),
         alt: 'Люкс №24 у Гранд Готелі Львів',
         order: 1,
         isCover: true,
+      },
+      {
+        id: 'r202-2',
+        url: unsplash('photo-1591088398332-8a7791972843'),
+        alt: 'Спальня люкса №24',
+        order: 2,
       },
     ],
     amenities: makeRoomAmenities([
@@ -317,8 +419,206 @@ export const MOCK_ROOMS: Room[] = [
     operationalStatus: 'active',
     bookedPeriods: [],
   },
+  {
+    id: 'room-203',
+    hotelId: 'hotel-2',
+    roomNumber: '14',
+    roomType: 'Standard',
+    pricePerNight: 2100,
+    capacity: 2,
+    areaSqm: 22,
+    description: 'Затишний номер із дубовим паркетом та видом на історичну забудову.',
+    images: [
+      {
+        id: 'r203-1',
+        url: unsplash('photo-1595576508898-0ad5c879a061'),
+        alt: 'Номер Standard №14 у Львові',
+        order: 1,
+        isCover: true,
+      },
+    ],
+    amenities: makeRoomAmenities(['airConditioning', 'tv', 'privateBathroom', 'workDesk']),
+    operationalStatus: 'active',
+    bookedPeriods: [],
+  },
+  {
+    id: 'room-204',
+    hotelId: 'hotel-2',
+    roomNumber: '21',
+    roomType: 'Deluxe',
+    pricePerNight: 3250,
+    capacity: 2,
+    areaSqm: 33,
+    description: 'Вишуканий Deluxe із мармуровою ванною та французьким балконом.',
+    images: [
+      {
+        id: 'r204l-1',
+        url: unsplash('photo-1590490359683-658d3d23f972'),
+        alt: 'Номер Deluxe №21 у Львові',
+        order: 1,
+        isCover: true,
+      },
+      {
+        id: 'r204l-2',
+        url: unsplash('photo-1552321554-5fefe8c9ef14'),
+        alt: 'Ванна кімната Deluxe №21',
+        order: 2,
+      },
+    ],
+    amenities: makeRoomAmenities([
+      'airConditioning',
+      'tv',
+      'balcony',
+      'minibar',
+      'privateBathroom',
+      'safe',
+      'hairdryer',
+    ]),
+    operationalStatus: 'active',
+    bookedPeriods: [{ checkIn: addDaysIso(1), checkOut: addDaysIso(4) }],
+  },
+  {
+    id: 'room-205',
+    hotelId: 'hotel-2',
+    roomNumber: '22',
+    roomType: 'Deluxe',
+    pricePerNight: 3450,
+    capacity: 3,
+    areaSqm: 36,
+    description: 'Просторий Deluxe з еркером, кавоваркою та додатковим спальним місцем.',
+    images: [
+      {
+        id: 'r205-1',
+        url: unsplash('photo-1616594039964-ae9021a400a0'),
+        alt: 'Номер Deluxe №22 у Львові',
+        order: 1,
+        isCover: true,
+      },
+    ],
+    amenities: makeRoomAmenities([
+      'airConditioning',
+      'tv',
+      'privateBathroom',
+      'coffeeMaker',
+      'soundproofing',
+    ]),
+    operationalStatus: 'active',
+    bookedPeriods: [],
+  },
+  {
+    id: 'room-206',
+    hotelId: 'hotel-2',
+    roomNumber: '25',
+    roomType: 'Deluxe',
+    pricePerNight: 3100,
+    capacity: 2,
+    areaSqm: 31,
+    description: 'Номер Deluxe на третьому поверсі, що зараз проходить планове оновлення текстилю.',
+    images: [
+      {
+        id: 'r206-1',
+        url: unsplash('photo-1618773928121-c32242e63f39'),
+        alt: 'Номер Deluxe №25',
+        order: 1,
+        isCover: true,
+      },
+    ],
+    amenities: makeRoomAmenities(['airConditioning', 'tv', 'privateBathroom', 'safe']),
+    operationalStatus: 'maintenance',
+    bookedPeriods: [],
+  },
+  {
+    id: 'room-207',
+    hotelId: 'hotel-2',
+    roomNumber: '31',
+    roomType: 'Family',
+    pricePerNight: 4300,
+    capacity: 4,
+    areaSqm: 48,
+    description: 'Сімейні апартаменти з двома спальнями та обідньою зоною для відпочинку.',
+    images: [
+      {
+        id: 'r207-1',
+        url: unsplash('photo-1540518614846-7eded433c457'),
+        alt: 'Сімейний номер №31 у Львові',
+        order: 1,
+        isCover: true,
+      },
+    ],
+    amenities: makeRoomAmenities([
+      'airConditioning',
+      'tv',
+      'balcony',
+      'privateBathroom',
+      'safe',
+      'hairdryer',
+    ]),
+    operationalStatus: 'active',
+    bookedPeriods: [{ checkIn: addDaysIso(6), checkOut: addDaysIso(10) }],
+  },
+  {
+    id: 'room-208',
+    hotelId: 'hotel-2',
+    roomNumber: '32',
+    roomType: 'Family',
+    pricePerNight: 4650,
+    capacity: 5,
+    areaSqm: 54,
+    description: 'Великий сімейний номер для п’яти гостей із двома санвузлами.',
+    images: [
+      {
+        id: 'r208-1',
+        url: unsplash('photo-1615874959474-d609969a20ed'),
+        alt: 'Сімейний номер №32 у Львові',
+        order: 1,
+        isCover: true,
+      },
+    ],
+    amenities: makeRoomAmenities([
+      'airConditioning',
+      'tv',
+      'privateBathroom',
+      'coffeeMaker',
+      'soundproofing',
+    ]),
+    operationalStatus: 'active',
+    bookedPeriods: [],
+  },
+  {
+    id: 'room-209',
+    hotelId: 'hotel-2',
+    roomNumber: '40',
+    roomType: 'Suite',
+    pricePerNight: 7200,
+    capacity: 4,
+    areaSqm: 78,
+    description: 'Історичний Президентський люкс із краєвидом на Оперний театр та приватною терасою.',
+    images: [
+      {
+        id: 'r209-1',
+        url: unsplash('photo-1582719478250-c89cae4dc85b'),
+        alt: 'Президентський люкс №40 у Львові',
+        order: 1,
+        isCover: true,
+      },
+    ],
+    amenities: makeRoomAmenities([
+      'airConditioning',
+      'tv',
+      'balcony',
+      'minibar',
+      'privateBathroom',
+      'workDesk',
+      'safe',
+      'hairdryer',
+      'coffeeMaker',
+      'soundproofing',
+    ]),
+    operationalStatus: 'active',
+    bookedPeriods: [{ checkIn: addDaysIso(11), checkOut: addDaysIso(15) }],
+  },
 
-  // Hotel 3: Морський Бриз Одеса
+  // Hotel 3: Морський Бриз Одеса (8 rooms)
   {
     id: 'room-301',
     hotelId: 'hotel-3',
@@ -331,10 +631,16 @@ export const MOCK_ROOMS: Room[] = [
     images: [
       {
         id: 'r301-1',
-        url: makeRoomPhoto('Deluxe — №15', 'Балкон із морським бризом', '#38bdf8', '#0369a1'),
+        url: unsplash('photo-1590490360182-c33d57733427'),
         alt: 'Номер №15 в Одесі',
         order: 1,
         isCover: true,
+      },
+      {
+        id: 'r301-2',
+        url: unsplash('photo-1584132967334-10e028bd69f7'),
+        alt: 'Балкон номера №15 в Одесі',
+        order: 2,
       },
     ],
     amenities: makeRoomAmenities(['airConditioning', 'tv', 'balcony', 'privateBathroom']),
@@ -353,7 +659,7 @@ export const MOCK_ROOMS: Room[] = [
     images: [
       {
         id: 'r302-1',
-        url: makeRoomPhoto('Family — №21', 'Номер для сімейного відпочинку', '#38bdf8', '#0f766e'),
+        url: unsplash('photo-1596394516093-501ba68a0ba6'),
         alt: 'Сімейний номер №21 в Одесі',
         order: 1,
         isCover: true,
@@ -361,10 +667,172 @@ export const MOCK_ROOMS: Room[] = [
     ],
     amenities: makeRoomAmenities(['airConditioning', 'tv', 'balcony', 'privateBathroom', 'minibar']),
     operationalStatus: 'active',
+    bookedPeriods: [{ checkIn: addDaysIso(3), checkOut: addDaysIso(7) }],
+  },
+  {
+    id: 'room-303',
+    hotelId: 'hotel-3',
+    roomNumber: '11',
+    roomType: 'Standard',
+    pricePerNight: 1900,
+    capacity: 2,
+    areaSqm: 22,
+    description: 'Світлий курортний Standard із видом на зелений сад.',
+    images: [
+      {
+        id: 'r303-1',
+        url: unsplash('photo-1566665797739-1674de7a421a'),
+        alt: 'Номер Standard №11 в Одесі',
+        order: 1,
+        isCover: true,
+      },
+    ],
+    amenities: makeRoomAmenities(['airConditioning', 'tv', 'privateBathroom', 'hairdryer']),
+    operationalStatus: 'active',
+    bookedPeriods: [],
+  },
+  {
+    id: 'room-304',
+    hotelId: 'hotel-3',
+    roomNumber: '12',
+    roomType: 'Standard',
+    pricePerNight: 1980,
+    capacity: 2,
+    areaSqm: 23,
+    description: 'Затишний Standard із виходом на тиху садову терасу.',
+    images: [
+      {
+        id: 'r304-1',
+        url: unsplash('photo-1598928506311-c55ded91a20c'),
+        alt: 'Номер Standard №12 в Одесі',
+        order: 1,
+        isCover: true,
+      },
+    ],
+    amenities: makeRoomAmenities(['airConditioning', 'tv', 'balcony', 'privateBathroom']),
+    operationalStatus: 'active',
+    bookedPeriods: [{ checkIn: addDaysIso(0), checkOut: addDaysIso(3) }],
+  },
+  {
+    id: 'room-305',
+    hotelId: 'hotel-3',
+    roomNumber: '18',
+    roomType: 'Deluxe',
+    pricePerNight: 2780,
+    capacity: 3,
+    areaSqm: 32,
+    description: 'Прямий морський Deluxe із лаунж-кріслами на лоджії та кавоваркою.',
+    images: [
+      {
+        id: 'r305o-1',
+        url: unsplash('photo-1631049307264-da0ec9d70304'),
+        alt: 'Номер Deluxe №18 в Одесі',
+        order: 1,
+        isCover: true,
+      },
+    ],
+    amenities: makeRoomAmenities([
+      'airConditioning',
+      'tv',
+      'balcony',
+      'privateBathroom',
+      'coffeeMaker',
+    ]),
+    operationalStatus: 'active',
+    bookedPeriods: [{ checkIn: addDaysIso(9), checkOut: addDaysIso(13) }],
+  },
+  {
+    id: 'room-306',
+    hotelId: 'hotel-3',
+    roomNumber: '24',
+    roomType: 'Family',
+    pricePerNight: 3800,
+    capacity: 5,
+    areaSqm: 50,
+    description: 'Просторий сімейний номер із дитячою зоною та великим балконом.',
+    images: [
+      {
+        id: 'r306-1',
+        url: unsplash('photo-1560185007-cde436f6a4d0'),
+        alt: 'Сімейний номер №24 в Одесі',
+        order: 1,
+        isCover: true,
+      },
+    ],
+    amenities: makeRoomAmenities([
+      'airConditioning',
+      'tv',
+      'balcony',
+      'privateBathroom',
+      'safe',
+      'minibar',
+    ]),
+    operationalStatus: 'active',
+    bookedPeriods: [],
+  },
+  {
+    id: 'room-307',
+    hotelId: 'hotel-3',
+    roomNumber: '30',
+    roomType: 'Suite',
+    pricePerNight: 4700,
+    capacity: 3,
+    areaSqm: 55,
+    description: 'Панорамний люкс з окремою терасою та ванною біля вікна.',
+    images: [
+      {
+        id: 'r307-1',
+        url: unsplash('photo-1584132915807-fd1f5fbc078f'),
+        alt: 'Люкс №30 в Одесі',
+        order: 1,
+        isCover: true,
+      },
+    ],
+    amenities: makeRoomAmenities([
+      'airConditioning',
+      'tv',
+      'balcony',
+      'minibar',
+      'privateBathroom',
+      'safe',
+      'coffeeMaker',
+    ]),
+    operationalStatus: 'active',
+    bookedPeriods: [{ checkIn: addDaysIso(5), checkOut: addDaysIso(8) }],
+  },
+  {
+    id: 'room-308',
+    hotelId: 'hotel-3',
+    roomNumber: '32',
+    roomType: 'Suite',
+    pricePerNight: 5400,
+    capacity: 4,
+    areaSqm: 64,
+    description: 'Дворівневий морський люкс із приватною лаунж-зоною на верхньому поверсі.',
+    images: [
+      {
+        id: 'r308-1',
+        url: unsplash('photo-1591088398332-8a7791972843'),
+        alt: 'Люкс №32 в Одесі',
+        order: 1,
+        isCover: true,
+      },
+    ],
+    amenities: makeRoomAmenities([
+      'airConditioning',
+      'tv',
+      'balcony',
+      'minibar',
+      'privateBathroom',
+      'safe',
+      'hairdryer',
+      'coffeeMaker',
+    ]),
+    operationalStatus: 'active',
     bookedPeriods: [],
   },
 
-  // Hotel 4: Карпатський Затишок
+  // Hotel 4: Карпатський Затишок (8 rooms)
   {
     id: 'room-401',
     hotelId: 'hotel-4',
@@ -377,7 +845,7 @@ export const MOCK_ROOMS: Room[] = [
     images: [
       {
         id: 'r401-1',
-        url: makeRoomPhoto('Standard — №4', 'Карпатський брус і вид на гори', '#4ade80', '#14532d'),
+        url: unsplash('photo-1505693416388-ac5ce068fe85'),
         alt: 'Номер №4 у Яремче',
         order: 1,
         isCover: true,
@@ -399,7 +867,7 @@ export const MOCK_ROOMS: Room[] = [
     images: [
       {
         id: 'r402-1',
-        url: makeRoomPhoto('Family — №8', 'Дворівневе шале на 5 гостей', '#4ade80', '#166534'),
+        url: unsplash('photo-1560448204-e02f11c3d0e2'),
         alt: 'Сімейний номер №8 у Яремче',
         order: 1,
         isCover: true,
@@ -407,10 +875,169 @@ export const MOCK_ROOMS: Room[] = [
     ],
     amenities: makeRoomAmenities(['tv', 'balcony', 'privateBathroom', 'coffeeMaker']),
     operationalStatus: 'active',
-    bookedPeriods: [{ checkIn: addDaysIso(NOW, 1), checkOut: addDaysIso(NOW, 4) }],
+    bookedPeriods: [{ checkIn: addDaysIso(1), checkOut: addDaysIso(4) }],
+  },
+  {
+    id: 'room-403',
+    hotelId: 'hotel-4',
+    roomNumber: '2',
+    roomType: 'Standard',
+    pricePerNight: 1550,
+    capacity: 2,
+    areaSqm: 21,
+    description: 'Камерний номер із натурального дерева на першому поверсі з видом на ліс.',
+    images: [
+      {
+        id: 'r403-1',
+        url: unsplash('photo-1611892440504-42a792e24d32'),
+        alt: 'Номер Standard №2 у Яремче',
+        order: 1,
+        isCover: true,
+      },
+    ],
+    amenities: makeRoomAmenities(['tv', 'privateBathroom', 'hairdryer', 'soundproofing']),
+    operationalStatus: 'active',
+    bookedPeriods: [],
+  },
+  {
+    id: 'room-404',
+    hotelId: 'hotel-4',
+    roomNumber: '5',
+    roomType: 'Deluxe',
+    pricePerNight: 2250,
+    capacity: 3,
+    areaSqm: 31,
+    description: 'Гірський Deluxe із панорамним балконом та чаєм із карпатських трав.',
+    images: [
+      {
+        id: 'r404-1',
+        url: unsplash('photo-1616594039964-ae9021a400a0'),
+        alt: 'Номер Deluxe №5 у Яремче',
+        order: 1,
+        isCover: true,
+      },
+    ],
+    amenities: makeRoomAmenities(['tv', 'balcony', 'privateBathroom', 'coffeeMaker', 'safe']),
+    operationalStatus: 'active',
+    bookedPeriods: [{ checkIn: addDaysIso(6), checkOut: addDaysIso(9) }],
+  },
+  {
+    id: 'room-405',
+    hotelId: 'hotel-4',
+    roomNumber: '6',
+    roomType: 'Deluxe',
+    pricePerNight: 2450,
+    capacity: 3,
+    areaSqm: 34,
+    description: 'Кутовий Deluxe із камінним обігрівом та просторим робочим столом.',
+    images: [
+      {
+        id: 'r405-1',
+        url: unsplash('photo-1590490359683-658d3d23f972'),
+        alt: 'Номер Deluxe №6 у Яремче',
+        order: 1,
+        isCover: true,
+      },
+    ],
+    amenities: makeRoomAmenities([
+      'tv',
+      'balcony',
+      'privateBathroom',
+      'workDesk',
+      'coffeeMaker',
+    ]),
+    operationalStatus: 'active',
+    bookedPeriods: [],
+  },
+  {
+    id: 'room-406',
+    hotelId: 'hotel-4',
+    roomNumber: '9',
+    roomType: 'Family',
+    pricePerNight: 3150,
+    capacity: 6,
+    areaSqm: 56,
+    description: 'Просторий родинний шале-котедж із двома спальнями та камінним залом.',
+    images: [
+      {
+        id: 'r406-1',
+        url: unsplash('photo-1540518614846-7eded433c457'),
+        alt: 'Сімейний номер №9 у Яремче',
+        order: 1,
+        isCover: true,
+      },
+    ],
+    amenities: makeRoomAmenities([
+      'tv',
+      'balcony',
+      'privateBathroom',
+      'coffeeMaker',
+      'hairdryer',
+    ]),
+    operationalStatus: 'active',
+    bookedPeriods: [{ checkIn: addDaysIso(10), checkOut: addDaysIso(14) }],
+  },
+  {
+    id: 'room-407',
+    hotelId: 'hotel-4',
+    roomNumber: '10',
+    roomType: 'Suite',
+    pricePerNight: 4200,
+    capacity: 4,
+    areaSqm: 60,
+    description: 'Панорамний люкс на верхньому рівні шале з краєвидом на гірський хребет.',
+    images: [
+      {
+        id: 'r407-1',
+        url: unsplash('photo-1582719478250-c89cae4dc85b'),
+        alt: 'Люкс №10 у Яремче',
+        order: 1,
+        isCover: true,
+      },
+    ],
+    amenities: makeRoomAmenities([
+      'tv',
+      'balcony',
+      'minibar',
+      'privateBathroom',
+      'safe',
+      'coffeeMaker',
+    ]),
+    operationalStatus: 'active',
+    bookedPeriods: [],
+  },
+  {
+    id: 'room-408',
+    hotelId: 'hotel-4',
+    roomNumber: '11',
+    roomType: 'Suite',
+    pricePerNight: 4900,
+    capacity: 4,
+    areaSqm: 70,
+    description: 'Люкс із власною сауною, тимчасово зачинений на сезонне обслуговування.',
+    images: [
+      {
+        id: 'r408-1',
+        url: unsplash('photo-1578683010236-d716f9a3f461'),
+        alt: 'Люкс №11 у Яремче',
+        order: 1,
+        isCover: true,
+      },
+    ],
+    amenities: makeRoomAmenities([
+      'tv',
+      'balcony',
+      'minibar',
+      'privateBathroom',
+      'safe',
+      'coffeeMaker',
+      'soundproofing',
+    ]),
+    operationalStatus: 'maintenance',
+    bookedPeriods: [],
   },
 
-  // Hotel 5: Бутик-готель Поділ
+  // Hotel 5: Бутик-готель Поділ (3 rooms; room-501 keeps 0 photos to test placeholder)
   {
     id: 'room-501',
     hotelId: 'hotel-5',
@@ -419,13 +1046,64 @@ export const MOCK_ROOMS: Room[] = [
     pricePerNight: 1550,
     capacity: 2,
     areaSqm: 19,
+    description: 'Лаконічний стандартний номер у тихому дворику Подолу.',
     images: [],
     amenities: makeRoomAmenities(['airConditioning', 'privateBathroom']),
     operationalStatus: 'active',
     bookedPeriods: [],
   },
+  {
+    id: 'room-502',
+    hotelId: 'hotel-5',
+    roomNumber: '9',
+    roomType: 'Deluxe',
+    pricePerNight: 2350,
+    capacity: 2,
+    areaSqm: 28,
+    description: 'Бутиковий Deluxe із цегляним акцентом та кавовою станцією.',
+    images: [
+      {
+        id: 'r502-1',
+        url: unsplash('photo-1618773928121-c32242e63f39'),
+        alt: 'Номер Deluxe №9 на Подолі',
+        order: 1,
+        isCover: true,
+      },
+    ],
+    amenities: makeRoomAmenities([
+      'airConditioning',
+      'tv',
+      'privateBathroom',
+      'workDesk',
+      'coffeeMaker',
+    ]),
+    operationalStatus: 'active',
+    bookedPeriods: [{ checkIn: addDaysIso(3), checkOut: addDaysIso(6) }],
+  },
+  {
+    id: 'room-503',
+    hotelId: 'hotel-5',
+    roomNumber: '11',
+    roomType: 'Standard',
+    pricePerNight: 1750,
+    capacity: 2,
+    areaSqm: 21,
+    description: 'Світлий номер із видом на вул. Петра Сагайдачного.',
+    images: [
+      {
+        id: 'r503-1',
+        url: unsplash('photo-1522771739844-6a9f6d5f14af'),
+        alt: 'Номер Standard №11 на Подолі',
+        order: 1,
+        isCover: true,
+      },
+    ],
+    amenities: makeRoomAmenities(['airConditioning', 'tv', 'privateBathroom', 'hairdryer']),
+    operationalStatus: 'active',
+    bookedPeriods: [],
+  },
 
-  // Hotel 6: Дніпро Панорама
+  // Hotel 6: Дніпро Панорама (4 rooms)
   {
     id: 'room-601',
     hotelId: 'hotel-6',
@@ -434,10 +1112,11 @@ export const MOCK_ROOMS: Room[] = [
     pricePerNight: 2200,
     capacity: 2,
     areaSqm: 29,
+    description: 'Діловий Deluxe із панорамними вікнами на Січеславську Набережну.',
     images: [
       {
         id: 'r601-1',
-        url: makeRoomPhoto('Deluxe — №402', 'Вид на Січеславську Набережну', '#38bdf8', '#1e3a8a'),
+        url: unsplash('photo-1631049307264-da0ec9d70304'),
         alt: 'Номер №402 у Дніпрі',
         order: 1,
         isCover: true,
@@ -447,8 +1126,89 @@ export const MOCK_ROOMS: Room[] = [
     operationalStatus: 'active',
     bookedPeriods: [],
   },
+  {
+    id: 'room-602',
+    hotelId: 'hotel-6',
+    roomNumber: '305',
+    roomType: 'Standard',
+    pricePerNight: 1700,
+    capacity: 2,
+    areaSqm: 22,
+    description: 'Зручний бізнес-стандарт із ергономічним робочим кріслом.',
+    images: [
+      {
+        id: 'r602-1',
+        url: unsplash('photo-1595576508898-0ad5c879a061'),
+        alt: 'Номер Standard №305 у Дніпрі',
+        order: 1,
+        isCover: true,
+      },
+    ],
+    amenities: makeRoomAmenities(['airConditioning', 'tv', 'privateBathroom', 'workDesk']),
+    operationalStatus: 'active',
+    bookedPeriods: [{ checkIn: addDaysIso(2), checkOut: addDaysIso(5) }],
+  },
+  {
+    id: 'room-603',
+    hotelId: 'hotel-6',
+    roomNumber: '501',
+    roomType: 'Family',
+    pricePerNight: 3300,
+    capacity: 4,
+    areaSqm: 44,
+    description: 'Просторий двокімнатний номер із видом на річку Дніпро.',
+    images: [
+      {
+        id: 'r603-1',
+        url: unsplash('photo-1615874959474-d609969a20ed'),
+        alt: 'Сімейний номер №501 у Дніпрі',
+        order: 1,
+        isCover: true,
+      },
+    ],
+    amenities: makeRoomAmenities([
+      'airConditioning',
+      'tv',
+      'balcony',
+      'privateBathroom',
+      'safe',
+    ]),
+    operationalStatus: 'active',
+    bookedPeriods: [],
+  },
+  {
+    id: 'room-604',
+    hotelId: 'hotel-6',
+    roomNumber: '601',
+    roomType: 'Suite',
+    pricePerNight: 4800,
+    capacity: 3,
+    areaSqm: 58,
+    description: 'Панорамний люкс на верхньому поверсі з переговорною зоною.',
+    images: [
+      {
+        id: 'r604-1',
+        url: unsplash('photo-1591088398332-8a7791972843'),
+        alt: 'Люкс №601 у Дніпрі',
+        order: 1,
+        isCover: true,
+      },
+    ],
+    amenities: makeRoomAmenities([
+      'airConditioning',
+      'tv',
+      'balcony',
+      'minibar',
+      'privateBathroom',
+      'workDesk',
+      'safe',
+      'coffeeMaker',
+    ]),
+    operationalStatus: 'active',
+    bookedPeriods: [],
+  },
 
-  // Hotel 7: Харків Прем’єр Лофт
+  // Hotel 7: Харків Прем’єр Лофт (3 rooms)
   {
     id: 'room-701',
     hotelId: 'hotel-7',
@@ -457,10 +1217,11 @@ export const MOCK_ROOMS: Room[] = [
     pricePerNight: 1600,
     capacity: 2,
     areaSqm: 23,
+    description: 'Лофт-студія з робочою зоною та високими вікнами.',
     images: [
       {
         id: 'r701-1',
-        url: makeRoomPhoto('Standard — №18', 'Лофт-студія з робочою зоною', '#a78bfa', '#312e81'),
+        url: unsplash('photo-1566665797739-1674de7a421a'),
         alt: 'Номер №18 у Харкові',
         order: 1,
         isCover: true,
@@ -470,8 +1231,67 @@ export const MOCK_ROOMS: Room[] = [
     operationalStatus: 'active',
     bookedPeriods: [],
   },
+  {
+    id: 'room-702',
+    hotelId: 'hotel-7',
+    roomNumber: '22',
+    roomType: 'Deluxe',
+    pricePerNight: 2400,
+    capacity: 3,
+    areaSqm: 32,
+    description: 'Індустріальний лофт Deluxe із зоною відпочинку та резервним живленням.',
+    images: [
+      {
+        id: 'r702-1',
+        url: unsplash('photo-1590490359683-658d3d23f972'),
+        alt: 'Номер Deluxe №22 у Харкові',
+        order: 1,
+        isCover: true,
+      },
+    ],
+    amenities: makeRoomAmenities([
+      'airConditioning',
+      'tv',
+      'privateBathroom',
+      'workDesk',
+      'coffeeMaker',
+      'soundproofing',
+    ]),
+    operationalStatus: 'active',
+    bookedPeriods: [{ checkIn: addDaysIso(4), checkOut: addDaysIso(8) }],
+  },
+  {
+    id: 'room-703',
+    hotelId: 'hotel-7',
+    roomNumber: '30',
+    roomType: 'Suite',
+    pricePerNight: 3900,
+    capacity: 4,
+    areaSqm: 52,
+    description: 'Дворівневий лофт-люкс для комфортної роботи й тривалого перебування.',
+    images: [
+      {
+        id: 'r703-1',
+        url: unsplash('photo-1584132915807-fd1f5fbc078f'),
+        alt: 'Люкс №30 у Харкові',
+        order: 1,
+        isCover: true,
+      },
+    ],
+    amenities: makeRoomAmenities([
+      'airConditioning',
+      'tv',
+      'minibar',
+      'privateBathroom',
+      'workDesk',
+      'safe',
+      'coffeeMaker',
+    ]),
+    operationalStatus: 'active',
+    bookedPeriods: [],
+  },
 
-  // Hotel 8: Буковина Резиденс
+  // Hotel 8: Буковина Резиденс (3 rooms with deterministic bookings to test full vs partial date window)
   {
     id: 'room-801',
     hotelId: 'hotel-8',
@@ -480,10 +1300,11 @@ export const MOCK_ROOMS: Room[] = [
     pricePerNight: 1950,
     capacity: 3,
     areaSqm: 31,
+    description: 'Елегантний Deluxe з балконом на пішохідну вулицю Ольги Кобилянської.',
     images: [
       {
         id: 'r801-1',
-        url: makeRoomPhoto('Deluxe — №3', 'Історичний квартал Чернівців', '#f472b6', '#500724'),
+        url: unsplash('photo-1616594039964-ae9021a400a0'),
         alt: 'Номер №3 у Чернівцях',
         order: 1,
         isCover: true,
@@ -491,6 +1312,56 @@ export const MOCK_ROOMS: Room[] = [
     ],
     amenities: makeRoomAmenities(['airConditioning', 'tv', 'balcony', 'privateBathroom']),
     operationalStatus: 'active',
-    bookedPeriods: [],
+    bookedPeriods: [{ checkIn: addDaysIso(1), checkOut: addDaysIso(6) }],
+  },
+  {
+    id: 'room-802',
+    hotelId: 'hotel-8',
+    roomNumber: '5',
+    roomType: 'Standard',
+    pricePerNight: 1500,
+    capacity: 2,
+    areaSqm: 20,
+    description: 'Тихий Standard із вікнами у затишний буковинський двір.',
+    images: [
+      {
+        id: 'r802-1',
+        url: unsplash('photo-1598928506311-c55ded91a20c'),
+        alt: 'Номер Standard №5 у Чернівцях',
+        order: 1,
+        isCover: true,
+      },
+    ],
+    amenities: makeRoomAmenities(['airConditioning', 'tv', 'privateBathroom', 'hairdryer']),
+    operationalStatus: 'active',
+    bookedPeriods: [{ checkIn: addDaysIso(2), checkOut: addDaysIso(5) }],
+  },
+  {
+    id: 'room-803',
+    hotelId: 'hotel-8',
+    roomNumber: '8',
+    roomType: 'Family',
+    pricePerNight: 2950,
+    capacity: 4,
+    areaSqm: 43,
+    description: 'Сімейний номер у центральному корпусі з двома спальними зонами.',
+    images: [
+      {
+        id: 'r803-1',
+        url: unsplash('photo-1540518614846-7eded433c457'),
+        alt: 'Сімейний номер №8 у Чернівцях',
+        order: 1,
+        isCover: true,
+      },
+    ],
+    amenities: makeRoomAmenities([
+      'airConditioning',
+      'tv',
+      'balcony',
+      'privateBathroom',
+      'coffeeMaker',
+    ]),
+    operationalStatus: 'active',
+    bookedPeriods: [{ checkIn: addDaysIso(1), checkOut: addDaysIso(5) }],
   },
 ];

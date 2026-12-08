@@ -1,6 +1,6 @@
 import { z } from 'zod';
 import { getDictionary, interpolate, type Locale } from '@/i18n';
-import type { HotelSortOption, HotelsQueryParams, Room } from '@/types';
+import type { HotelSortOption, HotelsQueryParams, Room, RoomFilterParams } from '@/types';
 import {
   findOverlappingPeriod,
   formatBookedPeriodUk,
@@ -84,8 +84,13 @@ function parseOptionalPositiveNumber(raw: string | null): number | undefined {
   return Number.isFinite(parsed) && parsed >= 0 ? parsed : undefined;
 }
 
-export function parseCatalogSearchParams(searchParams: URLSearchParams): HotelsQueryParams {
-  const query = searchParams.get('q')?.trim() || undefined;
+function parseOptionalIsoDate(raw: string | null): string | undefined {
+  const trimmed = raw?.trim();
+  if (!trimmed || !isValidIsoDate(trimmed)) return undefined;
+  return trimmed;
+}
+
+export function parseRoomFilterSearchParams(searchParams: URLSearchParams): RoomFilterParams {
   const minPrice = parseOptionalPositiveNumber(searchParams.get('minPrice'));
   const maxPrice = parseOptionalPositiveNumber(searchParams.get('maxPrice'));
   const guestsRaw = parseOptionalPositiveNumber(searchParams.get('guests'));
@@ -97,6 +102,61 @@ export function parseCatalogSearchParams(searchParams: URLSearchParams): HotelsQ
         .map((item) => item.trim())
         .filter(Boolean)
     : undefined;
+  const dateFrom = parseOptionalIsoDate(searchParams.get('dateFrom'));
+  const dateTo = parseOptionalIsoDate(searchParams.get('dateTo'));
+
+  return {
+    minPrice,
+    maxPrice,
+    guests,
+    roomTypes: roomTypes && roomTypes.length > 0 ? roomTypes : undefined,
+    dateFrom,
+    dateTo,
+  };
+}
+
+export function buildRoomFilterSearchParams(
+  params: RoomFilterParams,
+  page?: number,
+): URLSearchParams {
+  const next = new URLSearchParams();
+  if (params.minPrice !== undefined) next.set('minPrice', String(params.minPrice));
+  if (params.maxPrice !== undefined) next.set('maxPrice', String(params.maxPrice));
+  if (params.guests !== undefined && params.guests > 0) next.set('guests', String(params.guests));
+  if (params.roomTypes && params.roomTypes.length > 0) {
+    next.set('types', params.roomTypes.join(','));
+  }
+  if (params.dateFrom && isValidIsoDate(params.dateFrom)) {
+    next.set('dateFrom', params.dateFrom);
+  }
+  if (params.dateTo && isValidIsoDate(params.dateTo)) {
+    next.set('dateTo', params.dateTo);
+  }
+  if (page && page > 1) {
+    next.set('page', String(page));
+  }
+  return next;
+}
+
+export function buildRoomFilterQueryString(params: RoomFilterParams): string {
+  const qs = buildRoomFilterSearchParams(params).toString();
+  return qs ? `?${qs}` : '';
+}
+
+export function hasAnyFilterInput(params: RoomFilterParams): boolean {
+  return Boolean(
+    params.minPrice !== undefined ||
+      params.maxPrice !== undefined ||
+      (params.guests !== undefined && params.guests > 0) ||
+      (params.roomTypes && params.roomTypes.length > 0) ||
+      params.dateFrom ||
+      params.dateTo,
+  );
+}
+
+export function parseCatalogSearchParams(searchParams: URLSearchParams): HotelsQueryParams {
+  const query = searchParams.get('q')?.trim() || undefined;
+  const roomFilters = parseRoomFilterSearchParams(searchParams);
   const sortRaw = searchParams.get('sort') as HotelSortOption | null;
   const sort: HotelSortOption = sortRaw && VALID_SORTS.has(sortRaw) ? sortRaw : 'price_asc';
   const pageRaw = parseOptionalPositiveNumber(searchParams.get('page'));
@@ -104,10 +164,7 @@ export function parseCatalogSearchParams(searchParams: URLSearchParams): HotelsQ
 
   return {
     query,
-    minPrice,
-    maxPrice,
-    guests,
-    roomTypes: roomTypes && roomTypes.length > 0 ? roomTypes : undefined,
+    ...roomFilters,
     sort,
     page,
   };
@@ -116,12 +173,10 @@ export function parseCatalogSearchParams(searchParams: URLSearchParams): HotelsQ
 export function buildCatalogSearchParams(params: HotelsQueryParams): URLSearchParams {
   const next = new URLSearchParams();
   if (params.query?.trim()) next.set('q', params.query.trim());
-  if (params.minPrice !== undefined) next.set('minPrice', String(params.minPrice));
-  if (params.maxPrice !== undefined) next.set('maxPrice', String(params.maxPrice));
-  if (params.guests !== undefined && params.guests > 0) next.set('guests', String(params.guests));
-  if (params.roomTypes && params.roomTypes.length > 0) {
-    next.set('types', params.roomTypes.join(','));
-  }
+  const filterParams = buildRoomFilterSearchParams(params);
+  filterParams.forEach((value, key) => {
+    next.set(key, value);
+  });
   if (params.sort && params.sort !== 'price_asc') {
     next.set('sort', params.sort);
   }

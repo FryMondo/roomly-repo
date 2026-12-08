@@ -66,8 +66,22 @@ export const commonUk = {
     perNightSuffix: 'грн / ніч',
   },
   footer: {
-    copyright: '© {year} Roomly. Платформа бронювання готельних номерів.',
-    phaseNote: 'Фаза 1: каркас інтерфейсу з ізольованим сервісним шаром (mock ↔ api).',
+    brandDescription:
+      'Платформа прямого бронювання готелів і конкретних фізичних номерів по всій Україні без прихованих комісій.',
+    navigationTitle: 'Навігація',
+    navigationAria: 'Швидка навігація у футері',
+    supportTitle: 'Підтримка 24/7',
+    supportHours: 'Щодня, цілодобово (24/7)',
+    socialTitle: 'Соцмережі',
+    socialAria: 'Roomly у соціальних мережах',
+    social: {
+      telegram: 'Telegram',
+      instagram: 'Instagram',
+      facebook: 'Facebook',
+      github: 'GitHub',
+    },
+    copyright: '© {year} Roomly. Усі права захищено.',
+    taglineNote: 'Пряме бронювання конкретних номерів у перевірених готелях.',
   },
   devToolbar: {
     title: 'DevToolbar',

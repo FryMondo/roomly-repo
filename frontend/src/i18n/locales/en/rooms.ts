@@ -3,6 +3,8 @@ export const roomsEn = {
   title: 'Rooms at «{hotelName}»',
   subtitle: 'Select a specific physical room, review its details, and check booked dates.',
   countLabel: 'Rooms shown: {count}',
+  countFilteredLabel: 'Matching rooms: {shown} of {total}',
+  filtersHint: 'Filters match individual rooms in this hotel across all selected criteria.',
   roomTitleWithType: '{type} — #{number}',
   roomTitleWithoutType: 'Room #{number}',
   capacityLabel: 'Up to {count} guests',
@@ -14,6 +16,9 @@ export const roomsEn = {
   noPhoto: 'No room photo',
   emptyTitle: 'No available rooms at this hotel yet',
   emptyDescription: 'Try browsing other hotels in the catalog or check back later.',
+  emptyFilteredTitle: 'No rooms match the selected filters',
+  emptyFilteredDescription:
+    'Try adjusting your price range, guest count, room type, or stay dates.',
   modal: {
     titlePrefix: 'Room Details',
     characteristicsTitle: 'Specifications',

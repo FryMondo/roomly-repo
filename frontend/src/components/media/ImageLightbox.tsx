@@ -3,6 +3,7 @@ import { useEffect, useId, useRef, useState } from 'react';
 import { useLocale } from '@/context/LocaleContext';
 import { interpolate } from '@/i18n';
 import type { MediaImage } from '@/types';
+import { FallbackImage } from './FallbackImage';
 import { useNativeDialog } from './useNativeDialog';
 import styles from './ImageLightbox.module.css';
 
@@ -101,7 +102,7 @@ export function ImageLightbox({
           ) : null}
 
           {currentImage ? (
-            <img
+            <FallbackImage
               src={currentImage.url}
               alt={currentImage.alt}
               className={styles.image}

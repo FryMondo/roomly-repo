@@ -1,7 +1,16 @@
-import { ArrowLeft, CalendarClock, ImageOff, Users, Wrench } from 'lucide-react';
-import { useEffect, useMemo, useState } from 'react';
-import { Link, useParams } from 'react-router-dom';
+import {
+  ArrowLeft,
+  CalendarClock,
+  ImageOff,
+  SlidersHorizontal,
+  Users,
+  Wrench,
+} from 'lucide-react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
+import { Link, useParams, useSearchParams } from 'react-router-dom';
 import { getUserErrorMessage, isApiError } from '@/api/apiError';
+import { RoomFiltersPanel } from '@/components/filters/RoomFiltersPanel';
+import { FallbackImage } from '@/components/media/FallbackImage';
 import { RoomDetailsModal } from '@/components/rooms/RoomDetailsModal';
 import { EmptyState } from '@/components/states/EmptyState';
 import { ErrorState } from '@/components/states/ErrorState';
@@ -13,31 +22,74 @@ import { useDevSettings } from '@/context/DevSettingsContext';
 import { useLocale } from '@/context/LocaleContext';
 import { interpolate } from '@/i18n';
 import { getServices } from '@/services';
-import type { Hotel, Room } from '@/types';
+import type { Hotel, Room, RoomFilterParams } from '@/types';
+import { hasActiveRoomFilters, roomMatchesCatalogFilters } from '@/utils/catalogFilter';
 import { formatPricePerNight, formatRoomTitle } from '@/utils/formatters';
 import { formatBookedPeriodUk, getActiveOrUpcomingPeriods } from '@/utils/stayDates';
+import {
+  buildRoomFilterQueryString,
+  buildRoomFilterSearchParams,
+  hasAnyFilterInput,
+  parseRoomFilterSearchParams,
+} from '@/utils/validation';
 import styles from './RoomsPage.module.css';
 
 const ROOMS_PAGE_SIZE = 6;
 
 export function RoomsPage() {
   const { hotelId = '' } = useParams<{ hotelId: string }>();
+  const [searchParams, setSearchParams] = useSearchParams();
   const { settings } = useDevSettings();
   const { locale, t } = useLocale();
 
   const [hotel, setHotel] = useState<Hotel | null>(null);
   const [rooms, setRooms] = useState<Room[]>([]);
-  const [page, setPage] = useState(1);
   const [selectedRoom, setSelectedRoom] = useState<Room | null>(null);
+  const [mobileFiltersOpen, setMobileFiltersOpen] = useState(false);
 
   const [isLoading, setIsLoading] = useState(true);
   const [notFound, setNotFound] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [reloadKey, setReloadKey] = useState(0);
 
-  useEffect(() => {
-    setPage(1);
-  }, [hotelId]);
+  const filterParams = useMemo(
+    () => parseRoomFilterSearchParams(searchParams),
+    [searchParams],
+  );
+  const page = useMemo(() => {
+    const raw = Number(searchParams.get('page'));
+    return Number.isFinite(raw) && raw >= 1 ? Math.floor(raw) : 1;
+  }, [searchParams]);
+
+  const filterQueryString = useMemo(
+    () => buildRoomFilterQueryString(filterParams),
+    [filterParams],
+  );
+  const hasFilterInputs = hasAnyFilterInput(filterParams);
+  const filtersApplied = hasActiveRoomFilters(filterParams);
+
+  const updateFilterParams = useCallback(
+    (patch: Partial<RoomFilterParams>, options?: { replace?: boolean }) => {
+      const merged: RoomFilterParams = {
+        ...filterParams,
+        ...patch,
+      };
+      setSearchParams(buildRoomFilterSearchParams(merged, 1), options);
+    },
+    [filterParams, setSearchParams],
+  );
+
+  const handleResetFilters = useCallback(() => {
+    setSearchParams(new URLSearchParams());
+  }, [setSearchParams]);
+
+  const handlePageChange = useCallback(
+    (nextPage: number) => {
+      setSearchParams(buildRoomFilterSearchParams(filterParams, nextPage));
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    },
+    [filterParams, setSearchParams],
+  );
 
   useEffect(() => {
     let cancelled = false;
@@ -75,13 +127,21 @@ export function RoomsPage() {
     };
   }, [hotelId, settings.dataSource, settings.delayMs, settings.scenario, reloadKey]);
 
-  const totalPages = Math.max(1, Math.ceil(rooms.length / ROOMS_PAGE_SIZE));
+  const filteredRooms = useMemo(
+    () =>
+      filtersApplied
+        ? rooms.filter((room) => roomMatchesCatalogFilters(room, filterParams))
+        : rooms,
+    [rooms, filtersApplied, filterParams],
+  );
+
+  const totalPages = Math.max(1, Math.ceil(filteredRooms.length / ROOMS_PAGE_SIZE));
   const safePage = Math.min(page, totalPages);
 
   const paginatedRooms = useMemo(() => {
     const start = (safePage - 1) * ROOMS_PAGE_SIZE;
-    return rooms.slice(start, start + ROOMS_PAGE_SIZE);
-  }, [rooms, safePage]);
+    return filteredRooms.slice(start, start + ROOMS_PAGE_SIZE);
+  }, [filteredRooms, safePage]);
 
   if (isLoading) {
     return <LoadingState />;
@@ -110,10 +170,12 @@ export function RoomsPage() {
     );
   }
 
+  const backToHotelUrl = `/hotels/${hotel.id}${filterQueryString}`;
+
   return (
     <div className={styles.page}>
       <div className={styles.topNav}>
-        <Link to={`/hotels/${hotel.id}`} className={styles.backLink}>
+        <Link to={backToHotelUrl} className={styles.backLink}>
           <ArrowLeft size={16} aria-hidden="true" />
           <span>{t.rooms.backToHotel}</span>
         </Link>
@@ -126,9 +188,29 @@ export function RoomsPage() {
           </h1>
           <p className={styles.subtitle}>{t.rooms.subtitle}</p>
         </div>
-        <p className={styles.count}>
-          {interpolate(t.rooms.countLabel, { count: rooms.length })}
-        </p>
+
+        <div className={styles.headerMeta}>
+          <p className={styles.count}>
+            {filtersApplied
+              ? interpolate(t.rooms.countFilteredLabel, {
+                  shown: filteredRooms.length,
+                  total: rooms.length,
+                })
+              : interpolate(t.rooms.countLabel, { count: rooms.length })}
+          </p>
+          <button
+            type="button"
+            className={styles.mobileFilterTrigger}
+            onClick={() => setMobileFiltersOpen((prev) => !prev)}
+            aria-expanded={mobileFiltersOpen}
+          >
+            <SlidersHorizontal size={16} aria-hidden="true" />
+            <span>{t.catalog.filtersTitle}</span>
+            {hasFilterInputs ? (
+              <span className={styles.activeFilterDot} aria-hidden="true" />
+            ) : null}
+          </button>
+        </div>
       </header>
 
       {rooms.length === 0 ? (
@@ -136,106 +218,129 @@ export function RoomsPage() {
           title={t.rooms.emptyTitle}
           description={t.rooms.emptyDescription}
           action={
-            <Link to={`/hotels/${hotel.id}`} className={styles.backButton}>
+            <Link to={backToHotelUrl} className={styles.backButton}>
               {t.rooms.backToHotel}
             </Link>
           }
         />
       ) : (
-        <>
-          <div className={styles.list}>
-            {paginatedRooms.map((room) => {
-              const cover = room.images[0];
-              const activeBookedPeriods = getActiveOrUpcomingPeriods(room.bookedPeriods);
-              const isMaintenance = room.operationalStatus === 'maintenance';
-
-              return (
-                <article key={room.id} className={styles.card}>
-                  <div
-                    className={styles.cardMainClickArea}
-                    onClick={() => setSelectedRoom(room)}
-                    role="button"
-                    tabIndex={0}
-                    onKeyDown={(event) => {
-                      if (event.key === 'Enter' || event.key === ' ') {
-                        event.preventDefault();
-                        setSelectedRoom(room);
-                      }
-                    }}
-                  >
-                    <div className={styles.media}>
-                      {cover ? (
-                        <img
-                          src={cover.url}
-                          alt={cover.alt}
-                          className={styles.image}
-                          loading="lazy"
-                        />
-                      ) : (
-                        <div className={styles.placeholder}>
-                          <ImageOff size={24} aria-hidden="true" />
-                          <span>{t.rooms.noPhoto}</span>
-                        </div>
-                      )}
-                    </div>
-
-                    <div className={styles.info}>
-                      <div className={styles.titleRow}>
-                        <h2 className={styles.roomTitle}>
-                          {formatRoomTitle(room.roomType, room.roomNumber, locale)}
-                        </h2>
-                        {isMaintenance ? (
-                          <Badge tone="warning">
-                            <Wrench size={13} aria-hidden="true" />
-                            {t.rooms.maintenanceBadge}
-                          </Badge>
-                        ) : null}
-                      </div>
-
-                      <div className={styles.specsRow}>
-                        <Badge tone="neutral">
-                          <Users size={13} aria-hidden="true" />
-                          {interpolate(t.rooms.capacityLabel, { count: room.capacity })}
-                        </Badge>
-                      </div>
-
-                      {activeBookedPeriods.length > 0 ? (
-                        <p className={styles.bookedLine}>
-                          <CalendarClock size={15} aria-hidden="true" />
-                          <span>
-                            <strong>{t.rooms.bookedOnLabel}</strong>{' '}
-                            {activeBookedPeriods.map(formatBookedPeriodUk).join(', ')}
-                          </span>
-                        </p>
-                      ) : null}
-                    </div>
-                  </div>
-
-                  <div className={styles.priceCol}>
-                    <span className={styles.price}>
-                      {formatPricePerNight(room.pricePerNight, locale)}
-                    </span>
-                    <Button
-                      variant="primary"
-                      onClick={() => setSelectedRoom(room)}
-                    >
-                      {t.common.actions.details}
-                    </Button>
-                  </div>
-                </article>
-              );
-            })}
-          </div>
-
-          <Pagination
-            page={safePage}
-            totalPages={totalPages}
-            onPageChange={(nextPage) => {
-              setPage(nextPage);
-              window.scrollTo({ top: 0, behavior: 'smooth' });
-            }}
+        <div className={styles.layout}>
+          <RoomFiltersPanel
+            filters={filterParams}
+            onChange={updateFilterParams}
+            onReset={handleResetFilters}
+            hasActiveFilters={hasFilterInputs}
+            hint={t.rooms.filtersHint}
+            mobileOpen={mobileFiltersOpen}
+            onMobileClose={() => setMobileFiltersOpen(false)}
+            idPrefix="rooms"
           />
-        </>
+
+          <section className={styles.resultsArea}>
+            {filteredRooms.length === 0 ? (
+              <EmptyState
+                title={t.rooms.emptyFilteredTitle}
+                description={t.rooms.emptyFilteredDescription}
+                action={
+                  <Button variant="secondary" onClick={handleResetFilters}>
+                    {t.catalog.resetFilters}
+                  </Button>
+                }
+              />
+            ) : (
+              <>
+                <div className={styles.list}>
+                  {paginatedRooms.map((room, index) => {
+                    const cover = room.images[0];
+                    const activeBookedPeriods = getActiveOrUpcomingPeriods(room.bookedPeriods);
+                    const isMaintenance = room.operationalStatus === 'maintenance';
+                    const roomTitle = formatRoomTitle(room.roomType, room.roomNumber, locale);
+
+                    return (
+                      <article key={room.id} className={styles.card}>
+                        <div
+                          className={styles.cardMainClickArea}
+                          onClick={() => setSelectedRoom(room)}
+                          role="button"
+                          tabIndex={0}
+                          onKeyDown={(event) => {
+                            if (event.key === 'Enter' || event.key === ' ') {
+                              event.preventDefault();
+                              setSelectedRoom(room);
+                            }
+                          }}
+                        >
+                          <div className={styles.media}>
+                            {cover ? (
+                              <FallbackImage
+                                src={cover.url}
+                                alt={cover.alt}
+                                fallbackTitle={roomTitle}
+                                fallbackSubtitle={hotel.name}
+                                className={styles.image}
+                                fetchPriority={index === 0 ? 'high' : undefined}
+                                loading={index === 0 ? undefined : 'lazy'}
+                              />
+                            ) : (
+                              <div className={styles.placeholder}>
+                                <ImageOff size={24} aria-hidden="true" />
+                                <span>{t.rooms.noPhoto}</span>
+                              </div>
+                            )}
+                          </div>
+
+                          <div className={styles.info}>
+                            <div className={styles.titleRow}>
+                              <h2 className={styles.roomTitle}>{roomTitle}</h2>
+                              {isMaintenance ? (
+                                <Badge tone="warning">
+                                  <Wrench size={13} aria-hidden="true" />
+                                  {t.rooms.maintenanceBadge}
+                                </Badge>
+                              ) : null}
+                            </div>
+
+                            <div className={styles.specsRow}>
+                              <Badge tone="neutral">
+                                <Users size={13} aria-hidden="true" />
+                                {interpolate(t.rooms.capacityLabel, { count: room.capacity })}
+                              </Badge>
+                            </div>
+
+                            {activeBookedPeriods.length > 0 ? (
+                              <p className={styles.bookedLine}>
+                                <CalendarClock size={15} aria-hidden="true" />
+                                <span>
+                                  <strong>{t.rooms.bookedOnLabel}</strong>{' '}
+                                  {activeBookedPeriods.map(formatBookedPeriodUk).join(', ')}
+                                </span>
+                              </p>
+                            ) : null}
+                          </div>
+                        </div>
+
+                        <div className={styles.priceCol}>
+                          <span className={styles.price}>
+                            {formatPricePerNight(room.pricePerNight, locale)}
+                          </span>
+                          <Button variant="primary" onClick={() => setSelectedRoom(room)}>
+                            {t.common.actions.details}
+                          </Button>
+                        </div>
+                      </article>
+                    );
+                  })}
+                </div>
+
+                <Pagination
+                  page={safePage}
+                  totalPages={totalPages}
+                  onPageChange={handlePageChange}
+                />
+              </>
+            )}
+          </section>
+        </div>
       )}
 
       <RoomDetailsModal

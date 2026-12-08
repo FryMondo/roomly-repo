@@ -63,12 +63,17 @@ export interface HotelCatalogItem {
 
 export type HotelSortOption = 'price_asc' | 'price_desc' | 'name_asc' | 'name_desc';
 
-export interface HotelsQueryParams {
-  query?: string;
+export interface RoomFilterParams {
   minPrice?: number;
   maxPrice?: number;
   guests?: number;
   roomTypes?: string[];
+  dateFrom?: string;
+  dateTo?: string;
+}
+
+export interface HotelsQueryParams extends RoomFilterParams {
+  query?: string;
   sort?: HotelSortOption;
   page?: number;
   pageSize?: number;
