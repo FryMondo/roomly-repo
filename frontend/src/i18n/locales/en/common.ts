@@ -66,8 +66,22 @@ export const commonEn = {
     perNightSuffix: 'UAH / night',
   },
   footer: {
-    copyright: '© {year} Roomly. Hotel room booking platform.',
-    phaseNote: 'Phase 1: UI scaffold with an isolated service layer (mock ↔ api).',
+    brandDescription:
+      'Direct booking platform for verified hotels and specific physical rooms across Ukraine with zero hidden fees.',
+    navigationTitle: 'Navigation',
+    navigationAria: 'Footer quick navigation',
+    supportTitle: '24/7 Support',
+    supportHours: 'Daily, 24/7 support',
+    socialTitle: 'Social',
+    socialAria: 'Roomly on social media',
+    social: {
+      telegram: 'Telegram',
+      instagram: 'Instagram',
+      facebook: 'Facebook',
+      github: 'GitHub',
+    },
+    copyright: '© {year} Roomly. All rights reserved.',
+    taglineNote: 'Direct booking of specific physical rooms at verified hotels.',
   },
   devToolbar: {
     title: 'DevToolbar',

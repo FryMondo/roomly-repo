@@ -11,6 +11,7 @@ import {
 } from 'lucide-react';
 import { useEffect, useId, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
+import { FallbackImage } from '@/components/media/FallbackImage';
 import { useNativeDialog } from '@/components/media/useNativeDialog';
 import { Badge } from '@/components/ui/Badge';
 import { Button } from '@/components/ui/Button';
@@ -116,9 +117,11 @@ export function RoomDetailsModal({
               ) : (
                 <>
                   {currentImage ? (
-                    <img
+                    <FallbackImage
                       src={currentImage.url}
                       alt={currentImage.alt}
+                      fallbackTitle={formatRoomTitle(room.roomType, room.roomNumber, locale)}
+                      fallbackSubtitle={hotelName}
                       className={styles.carouselImage}
                     />
                   ) : null}

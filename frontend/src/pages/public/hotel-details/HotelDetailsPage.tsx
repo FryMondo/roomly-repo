@@ -9,9 +9,10 @@ import {
   Phone,
   Star,
 } from 'lucide-react';
-import { useEffect, useState } from 'react';
-import { Link, useParams } from 'react-router-dom';
+import { useEffect, useMemo, useState } from 'react';
+import { Link, useParams, useSearchParams } from 'react-router-dom';
 import { getUserErrorMessage, isApiError } from '@/api/apiError';
+import { FallbackImage } from '@/components/media/FallbackImage';
 import { ImageLightbox } from '@/components/media/ImageLightbox';
 import { EmptyState } from '@/components/states/EmptyState';
 import { ErrorState } from '@/components/states/ErrorState';
@@ -22,10 +23,15 @@ import { interpolate } from '@/i18n';
 import { getServices } from '@/services';
 import type { Hotel, HotelAmenityKey, HotelContacts } from '@/types';
 import { splitDescriptionParagraphs } from '@/utils/formatters';
+import {
+  buildRoomFilterQueryString,
+  parseRoomFilterSearchParams,
+} from '@/utils/validation';
 import styles from './HotelDetailsPage.module.css';
 
 export function HotelDetailsPage() {
   const { hotelId = '' } = useParams<{ hotelId: string }>();
+  const [searchParams] = useSearchParams();
   const { settings } = useDevSettings();
   const { locale, t } = useLocale();
 
@@ -36,6 +42,15 @@ export function HotelDetailsPage() {
   const [reloadKey, setReloadKey] = useState(0);
 
   const [lightboxIndex, setLightboxIndex] = useState<number | null>(null);
+
+  const carriedFilters = useMemo(
+    () => parseRoomFilterSearchParams(searchParams),
+    [searchParams],
+  );
+  const filterQueryString = useMemo(
+    () => buildRoomFilterQueryString(carriedFilters),
+    [carriedFilters],
+  );
 
   useEffect(() => {
     let cancelled = false;
@@ -114,9 +129,26 @@ export function HotelDetailsPage() {
   const hasContacts = contactEntries.length > 0;
   const paragraphs = splitDescriptionParagraphs(hotel.description, locale);
 
+  const catalogUrl = `/hotels${filterQueryString}`;
+  const roomsUrl = `/hotels/${hotel.id}/rooms${filterQueryString}`;
+
   const googleMapsUrl = hotel.coordinates
     ? `https://www.google.com/maps/search/?api=1&query=${hotel.coordinates.lat},${hotel.coordinates.lng}`
     : `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(hotel.address)}`;
+
+  const osmEmbedUrl = hotel.coordinates
+    ? (() => {
+        const { lat, lng } = hotel.coordinates;
+        const dLng = 0.012;
+        const dLat = 0.007;
+        const bbox = `${(lng - dLng).toFixed(5)},${(lat - dLat).toFixed(5)},${(lng + dLng).toFixed(5)},${(lat + dLat).toFixed(5)}`;
+        return `https://www.openstreetmap.org/export/embed.html?bbox=${encodeURIComponent(bbox)}&layer=mapnik&marker=${lat},${lng}`;
+      })()
+    : null;
+
+  const osmFullUrl = hotel.coordinates
+    ? `https://www.openstreetmap.org/?mlat=${hotel.coordinates.lat}&mlon=${hotel.coordinates.lng}#map=16/${hotel.coordinates.lat}/${hotel.coordinates.lng}`
+    : null;
 
   const renderGallery = () => {
     if (images.length === 0) {
@@ -138,7 +170,14 @@ export function HotelDetailsPage() {
             onClick={() => setLightboxIndex(0)}
             aria-label={interpolate(t.hotel.gallery.openPhoto, { index: 1, total: 1 })}
           >
-            <img src={first.url} alt={first.alt} className={styles.galleryImg} />
+            <FallbackImage
+              src={first.url}
+              alt={first.alt}
+              fallbackTitle={hotel.name}
+              fallbackSubtitle={hotel.city}
+              className={styles.galleryImg}
+              fetchPriority="high"
+            />
           </button>
         </div>
       );
@@ -158,7 +197,14 @@ export function HotelDetailsPage() {
                 total: images.length,
               })}
             >
-              <img src={image.url} alt={image.alt} className={styles.galleryImg} />
+              <FallbackImage
+                src={image.url}
+                alt={image.alt}
+                fallbackTitle={hotel.name}
+                fallbackSubtitle={hotel.city}
+                className={styles.galleryImg}
+                fetchPriority={index === 0 ? 'high' : undefined}
+              />
             </button>
           ))}
         </div>
@@ -181,7 +227,14 @@ export function HotelDetailsPage() {
               total: images.length,
             })}
           >
-            <img src={image.url} alt={image.alt} className={styles.galleryImg} />
+            <FallbackImage
+              src={image.url}
+              alt={image.alt}
+              fallbackTitle={hotel.name}
+              fallbackSubtitle={hotel.city}
+              className={styles.galleryImg}
+              fetchPriority={index === 0 ? 'high' : undefined}
+            />
             {index === 2 && extraCount > 0 ? (
               <span className={styles.morePhotosOverlay}>
                 {interpolate(t.hotel.gallery.morePhotosBadge, { count: extraCount })}
@@ -196,7 +249,7 @@ export function HotelDetailsPage() {
   return (
     <div className={styles.page}>
       <div className={styles.topBar}>
-        <Link to="/hotels" className={styles.backLink}>
+        <Link to={catalogUrl} className={styles.backLink}>
           <ArrowLeft size={16} aria-hidden="true" />
           <span>{t.hotel.backToCatalog}</span>
         </Link>
@@ -222,7 +275,7 @@ export function HotelDetailsPage() {
           ) : null}
         </div>
 
-        <Link to={`/hotels/${hotel.id}/rooms`} className={styles.primaryLink}>
+        <Link to={roomsUrl} className={styles.primaryLink}>
           {t.hotel.viewRooms}
         </Link>
       </header>
@@ -244,7 +297,7 @@ export function HotelDetailsPage() {
             {t.hotel.sections.contacts}
           </a>
         ) : null}
-        <Link to={`/hotels/${hotel.id}/rooms`} className={styles.localNavRooms}>
+        <Link to={roomsUrl} className={styles.localNavRooms}>
           {t.hotel.sections.rooms}
         </Link>
       </nav>
@@ -291,23 +344,51 @@ export function HotelDetailsPage() {
         </div>
 
         <div className={styles.mapCard}>
-          <div className={styles.staticMapVisual} aria-hidden="true">
-            <div className={styles.mapGridLines} />
-            <div className={styles.mapPinBadge}>
-              <MapPin size={22} />
-              <span>{hotel.name}</span>
+          {osmEmbedUrl ? (
+            <div className={styles.mapFrameWrap}>
+              <iframe
+                src={osmEmbedUrl}
+                title={interpolate(t.hotel.location.mapTitle, { name: hotel.name })}
+                className={styles.mapIframe}
+                loading="lazy"
+                referrerPolicy="no-referrer-when-downgrade"
+              />
             </div>
-          </div>
+          ) : (
+            <div className={styles.mapFallback}>
+              <MapPin size={22} aria-hidden="true" />
+              <span>{t.hotel.location.noCoordinates}</span>
+            </div>
+          )}
+
           <div className={styles.mapInfo}>
-            <p className={styles.mapAddress}>{hotel.address}</p>
-            <p className={styles.mapCoords}>
-              {hotel.coordinates
-                ? interpolate(t.hotel.location.coordinatesLabel, {
-                    lat: hotel.coordinates.lat.toFixed(4),
-                    lng: hotel.coordinates.lng.toFixed(4),
-                  })
-                : t.hotel.location.noCoordinates}
+            <p className={styles.mapAddressRow}>
+              <MapPin size={15} className={styles.mapAddressIcon} aria-hidden="true" />
+              <span className={styles.mapAddress}>{hotel.address}</span>
             </p>
+
+            <div className={styles.mapActions}>
+              {osmFullUrl ? (
+                <a
+                  href={osmFullUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className={styles.mapActionLink}
+                >
+                  <span>{t.hotel.location.openOpenStreetMap}</span>
+                  <ExternalLink size={14} aria-hidden="true" />
+                </a>
+              ) : null}
+              <a
+                href={googleMapsUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className={styles.mapActionLink}
+              >
+                <span>{t.hotel.location.openGoogleMaps}</span>
+                <ExternalLink size={14} aria-hidden="true" />
+              </a>
+            </div>
           </div>
         </div>
       </section>
@@ -344,7 +425,7 @@ export function HotelDetailsPage() {
       ) : null}
 
       <div className={styles.bottomCta}>
-        <Link to={`/hotels/${hotel.id}/rooms`} className={styles.primaryLink}>
+        <Link to={roomsUrl} className={styles.primaryLink}>
           {t.hotel.viewRooms}
         </Link>
       </div>

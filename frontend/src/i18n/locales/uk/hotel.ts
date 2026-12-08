@@ -20,8 +20,8 @@ export const hotelUk = {
     counter: '{current} / {total}',
   },
   location: {
-    openGoogleMaps: 'Відкрити на Google Maps',
-    coordinatesLabel: 'Координати: {lat}, {lng}',
+    openGoogleMaps: 'Відкрити в Google Maps',
+    openOpenStreetMap: 'Відкрити в OpenStreetMap',
     noCoordinates: 'Точні координати готелю не вказані.',
     mapTitle: 'Розташування готелю {name}',
   },

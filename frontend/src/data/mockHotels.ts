@@ -1,5 +1,4 @@
 import type { Hotel, HotelAmenities } from '@/types';
-import { createEditorialSceneUrl } from './mockImages';
 
 const DEFAULT_AMENITIES: HotelAmenities = {
   wifi: false,
@@ -22,6 +21,10 @@ function makeAmenities(enabled: (keyof HotelAmenities)[]): HotelAmenities {
   return result;
 }
 
+function unsplash(photoId: string): string {
+  return `https://images.unsplash.com/${photoId}?auto=format&fit=crop&w=1200&q=80`;
+}
+
 export const MOCK_HOTELS: Hotel[] = [
   {
     id: 'hotel-1',
@@ -35,72 +38,36 @@ export const MOCK_HOTELS: Hotel[] = [
       'Сучасний міський готель у центрі Києва з швидким безключовим доступом, робочими зонами та панорамним видом на центр.',
     description:
       'SmartHouse Київ поєднує комфорт бутик-готелю з продуманою ергономікою для ділових поїздок та вікендів у столиці. Готель розташовано за кілька хвилин пішки від головних транспортних вузлів, культурних локацій і ресторанів.\n\nУ кожному номері передбачено ортопедичні матраци, шумоізоляцію та стабільний високошвидкісний Wi-Fi. Для гостей працюють цілодобова рецепція, сніданки у форматі шведського столу та підземний паркінг.',
-    coverImageUrl: createEditorialSceneUrl({
-      title: 'SmartHouse Київ',
-      subtitle: 'Фасад і лобі на Хрещатику',
-      accent: '#2dd4bf',
-      bgStart: '#134e4a',
-      bgEnd: '#0f172a',
-    }),
+    coverImageUrl: unsplash('photo-1566073771259-6a8506099945'),
     images: [
       {
         id: 'h1-img-1',
-        url: createEditorialSceneUrl({
-          title: 'SmartHouse Київ — Лобі',
-          subtitle: 'Головний вхід та рецепція 24/7',
-          accent: '#2dd4bf',
-          bgStart: '#134e4a',
-          bgEnd: '#0f172a',
-        }),
-        alt: 'Головний хол і рецепція готелю SmartHouse Київ',
+        url: unsplash('photo-1566073771259-6a8506099945'),
+        alt: 'Фасад та зона відпочинку готелю SmartHouse Київ',
         order: 1,
         isCover: true,
       },
       {
         id: 'h1-img-2',
-        url: createEditorialSceneUrl({
-          title: 'SmartHouse Київ — Тераса',
-          subtitle: 'Панорамна лаунж-зона для сніданків',
-          accent: '#f59e0b',
-          bgStart: '#1e3a5f',
-          bgEnd: '#134e4a',
-        }),
-        alt: 'Тераса для сніданків у SmartHouse Київ',
+        url: unsplash('photo-1582719508461-905c673771fd'),
+        alt: 'Панорамна тераса та лобі-лаунж у SmartHouse Київ',
         order: 2,
       },
       {
         id: 'h1-img-3',
-        url: createEditorialSceneUrl({
-          title: 'SmartHouse Київ — Коворкінг',
-          subtitle: 'Тиха зона для роботи та зустрічей',
-          accent: '#38bdf8',
-          bgStart: '#0f3d5e',
-          bgEnd: '#1e293b',
-        }),
+        url: unsplash('photo-1497366216548-37526070297c'),
         alt: 'Коворкінг-зона в готелі SmartHouse Київ',
         order: 3,
       },
       {
         id: 'h1-img-4',
-        url: createEditorialSceneUrl({
-          title: 'SmartHouse Київ — Фітнес',
-          subtitle: 'Зала з тренажерами для гостей',
-          accent: '#34d399',
-          bgStart: '#14532d',
-          bgEnd: '#0f172a',
-        }),
+        url: unsplash('photo-1534438327276-14e5300c3a48'),
         alt: 'Фітнес-зала готелю SmartHouse Київ',
         order: 4,
       },
       {
         id: 'h1-img-5',
-        url: createEditorialSceneUrl({
-          title: 'SmartHouse Київ — Ресторан',
-          subtitle: 'Авторська кухня та ранкова кава',
-          accent: '#fb923c',
-          bgStart: '#431407',
-          bgEnd: '#1c1917',
-        }),
+        url: unsplash('photo-1517248135467-4c7edcad34c4'),
         alt: 'Ресторан при готелі SmartHouse Київ',
         order: 5,
       },
@@ -138,50 +105,32 @@ export const MOCK_HOTELS: Hotel[] = [
       'Класичний готель біля Оперного театру з вишуканими інтер’єрами, СПА-зоною та сніданками у внутрішньому дворику.',
     description:
       'Гранд Готель Львів розташований у серці історичного центру на проспекті Свободи. Вишукана архітектура кінця XIX століття гармонійно поєднується тут із сучасним сервісом.\n\nГості мають доступ до СПА-зони з критим басейном, ресторану галицької та європейської кухні, а також послуг консьєржа.',
-    coverImageUrl: createEditorialSceneUrl({
-      title: 'Гранд Готель Львів',
-      subtitle: 'Історичний центр біля Оперного театру',
-      accent: '#fbbf24',
-      bgStart: '#3f2e1f',
-      bgEnd: '#1f2937',
-    }),
+    coverImageUrl: unsplash('photo-1542314831-068cd1dbfeeb'),
     images: [
       {
         id: 'h2-img-1',
-        url: createEditorialSceneUrl({
-          title: 'Гранд Готель Львів — Фасад',
-          subtitle: 'Проспект Свободи, 13',
-          accent: '#fbbf24',
-          bgStart: '#3f2e1f',
-          bgEnd: '#1f2937',
-        }),
-        alt: 'Фасад Гранд Готелю у Львові',
+        url: unsplash('photo-1542314831-068cd1dbfeeb'),
+        alt: 'Історичний фасад Гранд Готелю у Львові',
         order: 1,
         isCover: true,
       },
       {
         id: 'h2-img-2',
-        url: createEditorialSceneUrl({
-          title: 'Гранд Готель Львів — СПА',
-          subtitle: 'Басейн та сауна для відпочинку',
-          accent: '#2dd4bf',
-          bgStart: '#115e59',
-          bgEnd: '#1e293b',
-        }),
-        alt: 'СПА-зона з басейном у Гранд Готелі Львів',
+        url: unsplash('photo-1544161515-4ab6ce6db874'),
+        alt: 'СПА-зона для відпочинку у Гранд Готелі Львів',
         order: 2,
       },
       {
         id: 'h2-img-3',
-        url: createEditorialSceneUrl({
-          title: 'Гранд Готель Львів — Дворик',
-          subtitle: 'Сніданки на свіжому повітрі',
-          accent: '#fb923c',
-          bgStart: '#4a2c2a',
-          bgEnd: '#1e1b4b',
-        }),
-        alt: 'Внутрішній дворик Гранд Готелю Львів',
+        url: unsplash('photo-1571896349842-33c89424de2d'),
+        alt: 'Басейн та внутрішній дворик Гранд Готелю Львів',
         order: 3,
+      },
+      {
+        id: 'h2-img-4',
+        url: unsplash('photo-1551882547-ff40c63fe5fa'),
+        alt: 'Головне лобі Гранд Готелю Львів',
+        order: 4,
       },
     ],
     rating: 4.9,
@@ -215,38 +164,26 @@ export const MOCK_HOTELS: Hotel[] = [
       'Курортний готель за 5 хвилин від узбережжя Чорного моря з відкритим басейном, сімейними номерами та зоною барбекю.',
     description:
       'Морський Бриз Одеса створений для спокійного відпочинку біля моря. Просторі балкони, зелена закрита територія та відкритий басейн роблять готель зручним як для пар, так і для родин із дітьми.\n\nПоруч пролягає Траса здоров’я та спуск до пляжу, а до центру міста можна дістатися за 15 хвилин.',
-    coverImageUrl: createEditorialSceneUrl({
-      title: 'Морський Бриз Одеса',
-      subtitle: 'Узбережжя та відкритий басейн',
-      accent: '#38bdf8',
-      bgStart: '#0369a1',
-      bgEnd: '#0f172a',
-    }),
+    coverImageUrl: unsplash('photo-1520250497591-112f2f40a3f4'),
     images: [
       {
         id: 'h3-img-1',
-        url: createEditorialSceneUrl({
-          title: 'Морський Бриз — Басейн',
-          subtitle: 'Тераса з видом на море',
-          accent: '#38bdf8',
-          bgStart: '#0369a1',
-          bgEnd: '#0f172a',
-        }),
-        alt: 'Басейн і тераса готелю Морський Бриз в Одесі',
+        url: unsplash('photo-1520250497591-112f2f40a3f4'),
+        alt: 'Відкритий басейн і тераса готелю Морський Бриз в Одесі',
         order: 1,
         isCover: true,
       },
       {
         id: 'h3-img-2',
-        url: createEditorialSceneUrl({
-          title: 'Морський Бриз — Сімейна зона',
-          subtitle: 'Затишний сад на Французькому бульварі',
-          accent: '#34d399',
-          bgStart: '#0f766e',
-          bgEnd: '#1e293b',
-        }),
-        alt: 'Зелена зона відпочинку в готелі Морський Бриз',
+        url: unsplash('photo-1540541338287-41700207dee6'),
+        alt: 'Курортна лаунж-зона біля води в готелі Морський Бриз',
         order: 2,
+      },
+      {
+        id: 'h3-img-3',
+        url: unsplash('photo-1506059612708-99d6c258160e'),
+        alt: 'Затишна вечірня тераса в готелі Морський Бриз',
+        order: 3,
       },
     ],
     rating: 4.6,
@@ -271,23 +208,11 @@ export const MOCK_HOTELS: Hotel[] = [
     // Intentionally one long single-block paragraph without \n\n to exercise Intl.Segmenter splitting.
     description:
       'Карпатський Затишок розташований на тихій лісовій галявині неподалік річки Прут, де гірське повітря відчувається з перших хвилин перебування. Архітектура комплексу виконана з натурального карпатського бруса, що забезпечує приємний мікроклімат у будь-яку пору року. Вранці гостям подають свіжі фермерські сири, домашню випічку та трав’яний чай із високогірних полонин. Після піших маршрутів чи катання на лижах можна зігрітися в затишній камінній залі або замовити карпатський чан під відкритим небом. Персонал допомагає з організацією екскурсій до водоспаду Пробій, скель Довбуша та найближчих гірськолижних витягів. Для мандрівників на автомобілі передбачено безкоштовну охоронювану парковку та зручний заїзд із центральної дороги.',
-    coverImageUrl: createEditorialSceneUrl({
-      title: 'Карпатський Затишок',
-      subtitle: 'Гірський краєвид у Яремче',
-      accent: '#4ade80',
-      bgStart: '#14532d',
-      bgEnd: '#0f172a',
-    }),
+    coverImageUrl: unsplash('photo-1518780664697-55e3ad937233'),
     images: [
       {
         id: 'h4-img-1',
-        url: createEditorialSceneUrl({
-          title: 'Карпатський Затишок — Шале',
-          subtitle: 'Дерев’яний корпус серед смерек',
-          accent: '#4ade80',
-          bgStart: '#14532d',
-          bgEnd: '#0f172a',
-        }),
+        url: unsplash('photo-1518780664697-55e3ad937233'),
         alt: 'Дерев’яний корпус готелю Карпатський Затишок у Яремче',
         order: 1,
         isCover: true,
@@ -332,26 +257,20 @@ export const MOCK_HOTELS: Hotel[] = [
       'Діловий готель на набережній Дніпра з конференц-залами, панорамними вікнами та рестораном.',
     description:
       'Дніпро Панорама пропонує комфортні номери з видом на річку Дніпро, швидкий Wi-Fi та зручний виїзд у діловий центр міста.',
-    coverImageUrl: createEditorialSceneUrl({
-      title: 'Дніпро Панорама',
-      subtitle: 'Січеславська Набережна',
-      accent: '#38bdf8',
-      bgStart: '#1e3a8a',
-      bgEnd: '#0f172a',
-    }),
+    coverImageUrl: unsplash('photo-1564501049412-61c2a3083791'),
     images: [
       {
         id: 'h6-img-1',
-        url: createEditorialSceneUrl({
-          title: 'Дніпро Панорама',
-          subtitle: 'Вид на річку Дніпро',
-          accent: '#38bdf8',
-          bgStart: '#1e3a8a',
-          bgEnd: '#0f172a',
-        }),
+        url: unsplash('photo-1564501049412-61c2a3083791'),
         alt: 'Фасад готелю Дніпро Панорама',
         order: 1,
         isCover: true,
+      },
+      {
+        id: 'h6-img-2',
+        url: unsplash('photo-1455587734955-081b22074882'),
+        alt: 'Лобі та ресторан готелю Дніпро Панорама',
+        order: 2,
       },
     ],
     rating: 4.5,
@@ -376,26 +295,20 @@ export const MOCK_HOTELS: Hotel[] = [
       'Стильні номери у форматі лофт поруч із парком та станцією метро для робочих поїздок.',
     description:
       'Харків Прем’єр Лофт поєднує сучасну інженерію, резервне живлення, безперебійний інтернет та просторі робочі столи в кожному номері.',
-    coverImageUrl: createEditorialSceneUrl({
-      title: 'Харків Прем’єр Лофт',
-      subtitle: 'Проспект Науки, 14',
-      accent: '#a78bfa',
-      bgStart: '#312e81',
-      bgEnd: '#111827',
-    }),
+    coverImageUrl: unsplash('photo-1568084680786-a84f91d1153c'),
     images: [
       {
         id: 'h7-img-1',
-        url: createEditorialSceneUrl({
-          title: 'Харків Прем’єр Лофт',
-          subtitle: 'Інтер’єр у стилі лофт',
-          accent: '#a78bfa',
-          bgStart: '#312e81',
-          bgEnd: '#111827',
-        }),
+        url: unsplash('photo-1568084680786-a84f91d1153c'),
         alt: 'Інтер’єр готелю Харків Прем’єр Лофт',
         order: 1,
         isCover: true,
+      },
+      {
+        id: 'h7-img-2',
+        url: unsplash('photo-1600585154340-be6161a56a0c'),
+        alt: 'Сучасний атріум готелю Харків Прем’єр Лофт',
+        order: 2,
       },
     ],
     rating: 4.7,
@@ -419,26 +332,20 @@ export const MOCK_HOTELS: Hotel[] = [
       'Затишний готель на пішохідній вулиці в центрі Чернівців за 10 хвилин від університету.',
     description:
       'Буковина Резиденс розташований на головній прогулянковій вулиці Чернівців. Тихий внутрішній двір, локальна випічка на сніданок і привітний сервіс створюють атмосферу комфортної подорожі.',
-    coverImageUrl: createEditorialSceneUrl({
-      title: 'Буковина Резиденс',
-      subtitle: 'Пішохідна вулиця Чернівців',
-      accent: '#f472b6',
-      bgStart: '#500724',
-      bgEnd: '#1e1b4b',
-    }),
+    coverImageUrl: unsplash('photo-1578683010236-d716f9a3f461'),
     images: [
       {
         id: 'h8-img-1',
-        url: createEditorialSceneUrl({
-          title: 'Буковина Резиденс',
-          subtitle: 'Вул. Ольги Кобилянської',
-          accent: '#f472b6',
-          bgStart: '#500724',
-          bgEnd: '#1e1b4b',
-        }),
-        alt: 'Будівля готелю Буковина Резиденс у Чернівцях',
+        url: unsplash('photo-1578683010236-d716f9a3f461'),
+        alt: 'Будівля та хол готелю Буковина Резиденс у Чернівцях',
         order: 1,
         isCover: true,
+      },
+      {
+        id: 'h8-img-2',
+        url: unsplash('photo-1584132967334-10e028bd69f7'),
+        alt: 'Зона відпочинку готелю Буковина Резиденс',
+        order: 2,
       },
     ],
     rating: 4.8,

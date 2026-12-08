@@ -3,6 +3,8 @@ export const roomsUk = {
   title: 'Номери готелю «{hotelName}»',
   subtitle: 'Оберіть конкретний фізичний номер, перегляньте деталі та доступні періоди.',
   countLabel: 'Показано номерів: {count}',
+  countFilteredLabel: 'Підібрано номерів: {shown} із {total}',
+  filtersHint: 'Фільтри підбирають фізичні номери цього готелю за всіма обраними умовами.',
   roomTitleWithType: '{type} — №{number}',
   roomTitleWithoutType: 'Номер №{number}',
   capacityLabel: 'До {count} гостей',
@@ -14,6 +16,9 @@ export const roomsUk = {
   noPhoto: 'Фото номера відсутнє',
   emptyTitle: 'У цьому готелі поки немає доступних номерів',
   emptyDescription: 'Спробуйте переглянути інші готелі каталогу або повернутися пізніше.',
+  emptyFilteredTitle: 'За обраними фільтрами номерів не знайдено',
+  emptyFilteredDescription:
+    'Спробуйте змінити бюджет, кількість гостей, тип номера чи дати проживання.',
   modal: {
     titlePrefix: 'Деталі номера',
     characteristicsTitle: 'Характеристики',

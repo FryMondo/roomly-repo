@@ -14,6 +14,12 @@ export const catalogEn = {
   guestsAny: 'Any number of guests',
   guestsOption: '{count}+ guests',
   roomTypesTitle: 'Room Type',
+  datesGroupTitle: 'Stay Dates',
+  dateFromLabel: 'Date from',
+  dateToLabel: 'Date to',
+  datesHint: 'Shows rooms that have at least one free night within the selected window.',
+  dateRangeInvalid: 'End date must be later than start date.',
+  clearDates: 'Clear dates',
   resetFilters: 'Reset filters',
   sortLabel: 'Sort by',
   sortOptions: {
@@ -32,7 +38,7 @@ export const catalogEn = {
   emptyNoHotelsDescription: 'There are currently no published hotels in the system.',
   emptyNoMatchesTitle: 'No hotels match your search',
   emptyNoMatchesDescription:
-    'Try changing your search query or resetting price, guests, or room type filters.',
+    'Try changing your search query or resetting price, guests, room type, or date filters.',
   roomTypes: {
     Standard: 'Standard',
     Deluxe: 'Deluxe',

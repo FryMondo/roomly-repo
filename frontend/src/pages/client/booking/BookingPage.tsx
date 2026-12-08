@@ -12,6 +12,7 @@ import { useForm } from 'react-hook-form';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { getUserErrorMessage, isApiError } from '@/api/apiError';
 import { EmptyState } from '@/components/states/EmptyState';
+import { FallbackImage } from '@/components/media/FallbackImage';
 import { ErrorState } from '@/components/states/ErrorState';
 import { LoadingState } from '@/components/states/LoadingState';
 import { Badge } from '@/components/ui/Badge';
@@ -333,7 +334,13 @@ export function BookingPage() {
 
           <div className={styles.roomPhotoWrap}>
             {cover ? (
-              <img src={cover.url} alt={cover.alt} className={styles.roomPhoto} />
+              <FallbackImage
+                src={cover.url}
+                alt={cover.alt}
+                fallbackTitle={formatRoomTitle(room.roomType, room.roomNumber, locale)}
+                fallbackSubtitle={hotel.name}
+                className={styles.roomPhoto}
+              />
             ) : (
               <div className={styles.roomPlaceholder}>
                 <ImageOff size={24} aria-hidden="true" />

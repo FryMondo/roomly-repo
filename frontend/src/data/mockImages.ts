@@ -2,6 +2,15 @@ function encodeSvg(svg: string): string {
   return `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`;
 }
 
+function escapeXml(value: string): string {
+  return value
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&apos;');
+}
+
 export function createEditorialSceneUrl(options: {
   title: string;
   subtitle: string;
@@ -9,7 +18,9 @@ export function createEditorialSceneUrl(options: {
   bgStart: string;
   bgEnd: string;
 }): string {
-  const { title, subtitle, accent, bgStart, bgEnd } = options;
+  const title = escapeXml(options.title);
+  const subtitle = escapeXml(options.subtitle);
+  const { accent, bgStart, bgEnd } = options;
   const svg = `
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 600" role="img" aria-label="${title}">
   <defs>
@@ -36,4 +47,14 @@ export function createEditorialSceneUrl(options: {
 </svg>`.trim();
 
   return encodeSvg(svg);
+}
+
+export function createFallbackImageUrl(title: string, subtitle = 'Roomly'): string {
+  return createEditorialSceneUrl({
+    title: title.trim() || 'Roomly',
+    subtitle,
+    accent: '#2dd4bf',
+    bgStart: '#134e4a',
+    bgEnd: '#0f172a',
+  });
 }

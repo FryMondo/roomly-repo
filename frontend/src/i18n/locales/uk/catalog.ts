@@ -14,6 +14,12 @@ export const catalogUk = {
   guestsAny: 'Будь-яка кількість',
   guestsOption: '{count}+ гостей',
   roomTypesTitle: 'Тип номера',
+  datesGroupTitle: 'Дати проживання',
+  dateFromLabel: 'Дата від',
+  dateToLabel: 'Дата до',
+  datesHint: 'Показуємо номери, де у вказаному вікні є хоча б одна вільна ніч.',
+  dateRangeInvalid: 'Дата виїзду має бути пізнішою за дату заїзду.',
+  clearDates: 'Очистити дати',
   resetFilters: 'Скинути фільтри',
   sortLabel: 'Сортування',
   sortOptions: {
@@ -31,7 +37,8 @@ export const catalogUk = {
   emptyNoHotelsTitle: 'Каталог готелів порожній',
   emptyNoHotelsDescription: 'Наразі в системі ще немає опублікованих готелів.',
   emptyNoMatchesTitle: 'За вашим запитом готелів не знайдено',
-  emptyNoMatchesDescription: 'Спробуйте змінити пошуковий запит або скинути фільтри за ціною, гостями чи типом номера.',
+  emptyNoMatchesDescription:
+    'Спробуйте змінити пошуковий запит або скинути фільтри за ціною, гостями, типом номера чи датами.',
   roomTypes: {
     Standard: 'Standard',
     Deluxe: 'Deluxe',

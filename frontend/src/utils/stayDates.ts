@@ -35,6 +35,15 @@ export function getTodayInTimezone(timezone: string = env.appTimezone): string {
   return formatter.format(new Date());
 }
 
+export function addDaysToIso(isoDate: string, offsetDays: number): string {
+  const parsed = parseIsoToUtcDate(isoDate);
+  if (!parsed) return isoDate;
+  const shifted = new Date(
+    Date.UTC(parsed.getUTCFullYear(), parsed.getUTCMonth(), parsed.getUTCDate() + offsetDays),
+  );
+  return shifted.toISOString().slice(0, 10);
+}
+
 /**
  * Counts calendar nights between two YYYY-MM-DD dates using UTC midnight dates
  * so local DST transitions never cause off-by-one errors.
@@ -79,4 +88,84 @@ export function formatDateUk(isoDate: string): string {
 
 export function formatBookedPeriodUk(period: BookedPeriod): string {
   return `${formatDateUk(period.checkIn)} – ${formatDateUk(period.checkOut)}`;
+}
+
+/**
+ * Returns true when at least ONE calendar night in [windowStart, windowEnd)
+ * is not covered by any period in `bookedPeriods`.
+ */
+export function hasFreeNightInWindow(
+  windowStart: string,
+  windowEnd: string,
+  bookedPeriods: BookedPeriod[],
+): boolean {
+  if (!isValidIsoDate(windowStart) || !isValidIsoDate(windowEnd) || windowEnd <= windowStart) {
+    return true;
+  }
+
+  const relevant = bookedPeriods
+    .filter(
+      (period) =>
+        isValidIsoDate(period.checkIn) &&
+        isValidIsoDate(period.checkOut) &&
+        period.checkOut > period.checkIn &&
+        period.checkIn < windowEnd &&
+        period.checkOut > windowStart,
+    )
+    .slice()
+    .sort((a, b) => a.checkIn.localeCompare(b.checkIn));
+
+  let coveredUntil = windowStart;
+  for (const period of relevant) {
+    if (period.checkIn > coveredUntil) {
+      return true;
+    }
+    if (period.checkOut > coveredUntil) {
+      coveredUntil = period.checkOut;
+    }
+    if (coveredUntil >= windowEnd) {
+      return false;
+    }
+  }
+
+  return coveredUntil < windowEnd;
+}
+
+export function resolveDateFilterWindow(
+  dateFrom?: string,
+  dateTo?: string,
+  todayIso: string = getTodayInTimezone(),
+): { start: string; end: string } | null {
+  const fromValid = Boolean(dateFrom && isValidIsoDate(dateFrom));
+  const toValid = Boolean(dateTo && isValidIsoDate(dateTo));
+
+  if (fromValid && toValid) {
+    if (dateTo! > dateFrom!) {
+      return { start: dateFrom!, end: dateTo! };
+    }
+    return null;
+  }
+
+  if (fromValid) {
+    return { start: dateFrom!, end: addDaysToIso(dateFrom!, 1) };
+  }
+
+  if (toValid) {
+    if (dateTo! > todayIso) {
+      return { start: todayIso, end: dateTo! };
+    }
+    return null;
+  }
+
+  return null;
+}
+
+export function isDateRangeInvalid(dateFrom?: string, dateTo?: string): boolean {
+  return Boolean(
+    dateFrom &&
+      dateTo &&
+      isValidIsoDate(dateFrom) &&
+      isValidIsoDate(dateTo) &&
+      dateTo <= dateFrom,
+  );
 }

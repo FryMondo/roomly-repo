@@ -20,8 +20,8 @@ export const hotelEn = {
     counter: '{current} / {total}',
   },
   location: {
-    openGoogleMaps: 'Open on Google Maps',
-    coordinatesLabel: 'Coordinates: {lat}, {lng}',
+    openGoogleMaps: 'Open in Google Maps',
+    openOpenStreetMap: 'Open in OpenStreetMap',
     noCoordinates: 'Exact hotel coordinates are not specified.',
     mapTitle: 'Location of {name}',
   },

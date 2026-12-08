@@ -5,7 +5,9 @@ import type {
   HotelsQueryParams,
   PaginatedResult,
   Room,
+  RoomFilterParams,
 } from '@/types';
+import { hasFreeNightInWindow, resolveDateFilterWindow } from './stayDates';
 
 export const CATALOG_PAGE_SIZE = 6;
 
@@ -43,24 +45,25 @@ export function matchesHotelSearch(hotel: Hotel, rawQuery: string | undefined): 
   return tokens.every((token) => haystack.includes(token));
 }
 
-function hasActiveRoomFilters(params: HotelsQueryParams): boolean {
+export function hasActiveRoomFilters(params: RoomFilterParams): boolean {
   return (
     params.minPrice !== undefined ||
     params.maxPrice !== undefined ||
     (params.guests !== undefined && params.guests > 0) ||
-    (params.roomTypes !== undefined && params.roomTypes.length > 0)
+    (params.roomTypes !== undefined && params.roomTypes.length > 0) ||
+    resolveDateFilterWindow(params.dateFrom, params.dateTo) !== null
   );
 }
 
 /**
  * Single-room satisfaction rule:
- * - AND across filter groups (price, guests, roomType)
+ * - AND across filter groups (price, guests, roomType, dates)
  * - OR within selected roomTypes
  * A hotel qualifies only when at least ONE room satisfies every active condition simultaneously.
  */
 export function roomMatchesCatalogFilters(
   room: Room,
-  params: HotelsQueryParams,
+  params: RoomFilterParams,
 ): boolean {
   if (params.minPrice !== undefined && room.pricePerNight < params.minPrice) {
     return false;
@@ -74,6 +77,15 @@ export function roomMatchesCatalogFilters(
   if (params.roomTypes && params.roomTypes.length > 0) {
     const selected = new Set(params.roomTypes.map((type) => type.toLowerCase()));
     if (!selected.has(room.roomType.toLowerCase())) {
+      return false;
+    }
+  }
+  const dateWindow = resolveDateFilterWindow(params.dateFrom, params.dateTo);
+  if (dateWindow) {
+    if (room.operationalStatus !== 'active') {
+      return false;
+    }
+    if (!hasFreeNightInWindow(dateWindow.start, dateWindow.end, room.bookedPeriods)) {
       return false;
     }
   }
