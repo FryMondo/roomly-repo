@@ -1,52 +1,45 @@
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useMemo, useState } from 'react';
 import { useForm } from 'react-hook-form';
-import { Link, useNavigate } from 'react-router-dom';
-import { z } from 'zod';
-import { getUserErrorMessage } from '@/api/apiError';
+import { Link, useNavigate, useSearchParams } from 'react-router-dom';
+import { getUserErrorMessage, isApiError } from '@/api/apiError';
 import { Button } from '@/components/ui/Button';
 import { useAuth } from '@/context/AuthContext';
 import { useDevSettings } from '@/context/DevSettingsContext';
 import { useLocale } from '@/context/LocaleContext';
+import { createRegisterSchema, type RegisterFormValues } from '@/utils/authValidation';
+import { sanitizeReturnTo } from '@/utils/returnTo';
 import styles from './AuthPage.module.css';
-
-interface RegisterFormValues {
-  email: string;
-  password: string;
-  confirmPassword: string;
-}
 
 export function RegisterPage() {
   const { signUp } = useAuth();
   const { settings } = useDevSettings();
   const { t } = useLocale();
+  const [searchParams] = useSearchParams();
   const navigate = useNavigate();
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
 
-  const registerSchema = useMemo(
-    () =>
-      z
-        .object({
-          email: z.string().trim().email(t.cabinets.auth.emailInvalid),
-          password: z.string().min(8, t.cabinets.auth.passwordMin),
-          confirmPassword: z.string().min(8, t.cabinets.auth.passwordMin),
-        })
-        .refine((data) => data.password === data.confirmPassword, {
-          path: ['confirmPassword'],
-          message: t.cabinets.auth.passwordMismatch,
-        }),
-    [t],
-  );
+  const registerSchema = useMemo(() => createRegisterSchema(t), [t]);
+
+  const rawReturnTo = searchParams.get('returnTo');
+  const returnTo = sanitizeReturnTo(rawReturnTo);
+  const hasReturnTo = Boolean(rawReturnTo);
+  const loginUrl = hasReturnTo
+    ? `/login?returnTo=${encodeURIComponent(returnTo)}`
+    : '/login';
 
   const {
     register,
     handleSubmit,
+    setError,
     formState: { errors, isSubmitting },
   } = useForm<RegisterFormValues>({
     resolver: zodResolver(registerSchema),
     mode: 'onBlur',
     defaultValues: {
+      fullName: '',
       email: '',
+      phone: '',
       password: '',
       confirmPassword: '',
     },
@@ -56,11 +49,21 @@ export function RegisterPage() {
     setErrorMessage(null);
     try {
       await signUp({
+        fullName: values.fullName,
         email: values.email,
+        phone: values.phone,
         password: values.password,
       });
-      navigate('/hotels', { replace: true });
+      navigate(returnTo, { replace: true });
     } catch (error: unknown) {
+      if (isApiError(error) && error.code === 'EMAIL_TAKEN') {
+        setError('email', { message: error.userMessage });
+        return;
+      }
+      if (isApiError(error) && error.code === 'PHONE_TAKEN') {
+        setError('phone', { message: error.userMessage });
+        return;
+      }
       setErrorMessage(getUserErrorMessage(error));
     }
   };
@@ -70,8 +73,12 @@ export function RegisterPage() {
       <h1 className={styles.title}>{t.cabinets.auth.registerTitle}</h1>
       <p className={styles.subtitle}>{t.cabinets.auth.registerSubtitle}</p>
 
+      {hasReturnTo ? (
+        <p className={styles.infoBanner}>{t.cabinets.auth.returnToNotice}</p>
+      ) : null}
+
       {settings.dataSource === 'mock' ? (
-        <p className={styles.demoNotice}>{t.cabinets.auth.demoNotice}</p>
+        <p className={styles.demoNotice}>{t.cabinets.auth.registerDemoNotice}</p>
       ) : null}
 
       {errorMessage ? (
@@ -81,6 +88,20 @@ export function RegisterPage() {
       ) : null}
 
       <form className={styles.form} onSubmit={handleSubmit(onSubmit)} noValidate>
+        <label className={styles.field}>
+          <span>{t.cabinets.auth.fullNameLabel}</span>
+          <input
+            type="text"
+            autoComplete="name"
+            className={styles.input}
+            aria-invalid={Boolean(errors.fullName)}
+            {...register('fullName')}
+          />
+          {errors.fullName ? (
+            <span className={styles.fieldError}>{errors.fullName.message}</span>
+          ) : null}
+        </label>
+
         <label className={styles.field}>
           <span>{t.cabinets.auth.emailLabel}</span>
           <input
@@ -92,6 +113,21 @@ export function RegisterPage() {
           />
           {errors.email ? (
             <span className={styles.fieldError}>{errors.email.message}</span>
+          ) : null}
+        </label>
+
+        <label className={styles.field}>
+          <span>{t.cabinets.auth.phoneLabel}</span>
+          <input
+            type="tel"
+            autoComplete="tel"
+            placeholder={t.cabinets.auth.phonePlaceholder}
+            className={styles.input}
+            aria-invalid={Boolean(errors.phone)}
+            {...register('phone')}
+          />
+          {errors.phone ? (
+            <span className={styles.fieldError}>{errors.phone.message}</span>
           ) : null}
         </label>
 
@@ -129,7 +165,7 @@ export function RegisterPage() {
       </form>
 
       <p className={styles.footerText}>
-        {t.cabinets.auth.hasAccount} <Link to="/login">{t.common.nav.signIn}</Link>
+        {t.cabinets.auth.hasAccount} <Link to={loginUrl}>{t.common.nav.signIn}</Link>
       </p>
     </section>
   );

@@ -10,4 +10,6 @@ export function getServices(): ServiceRegistry {
 
 export * from './contracts';
 export * from './devSettingsStore';
-export { sessionBookingsStore } from './mock/sessionBookingsStore';
+export { switchMockDemoRole } from './mock/authMockRepository';
+export { DEMO_ACCOUNTS, MOCK_SESSION_STORAGE_KEY } from './mock/mockUsersStore';
+export { resetAllMockData } from './mock/resetMockData';

@@ -77,6 +77,22 @@
   color: var(--color-text-muted);
 }
 
+.ratingSummary {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3);
+  font-variant-numeric: tabular-nums;
+}
+
+.ratingValue {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  font-size: var(--text-xl);
+  color: var(--color-text);
+}
+
 .primaryLink {
   display: inline-flex;
   align-items: center;

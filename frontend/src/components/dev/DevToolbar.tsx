@@ -6,7 +6,7 @@ import { useAuth } from '@/context/AuthContext';
 import { useDevSettings } from '@/context/DevSettingsContext';
 import { useLocale } from '@/context/LocaleContext';
 import { interpolate } from '@/i18n';
-import { sessionBookingsStore } from '@/services';
+import { resetAllMockData } from '@/services';
 import type { DataSourceMode, DemoActorRole, MockScenario } from '@/types';
 import styles from './DevToolbar.module.css';
 
@@ -14,7 +14,7 @@ const DELAY_OPTIONS = [0, 250, 800, 2000] as const;
 
 export function DevToolbar() {
   const { settings, updateSettings } = useDevSettings();
-  const { isAuthenticated, role } = useAuth();
+  const { user, isAuthenticated, role, switchDemoRole } = useAuth();
   const { t } = useLocale();
   const [isOpen, setIsOpen] = useState(false);
 
@@ -26,7 +26,7 @@ export function DevToolbar() {
   }
 
   const isApiMode = settings.dataSource === 'api';
-  const activeRoleLabel = isApiMode ? (role ?? 'GUEST') : settings.demoRole;
+  const activeRoleLabel = role ?? 'GUEST';
 
   return (
     <aside className={styles.wrapper} aria-label={t.common.devToolbar.title}>
@@ -79,9 +79,9 @@ export function DevToolbar() {
               <label className={styles.field}>
                 <span>{t.common.devToolbar.role}</span>
                 <select
-                  value={settings.demoRole}
+                  value={role ?? 'GUEST'}
                   onChange={(event) =>
-                    updateSettings({ demoRole: event.target.value as DemoActorRole })
+                    void switchDemoRole(event.target.value as DemoActorRole)
                   }
                 >
                   <option value="GUEST">{t.common.roles.GUEST}</option>
@@ -89,6 +89,11 @@ export function DevToolbar() {
                   <option value="HOTEL_STAFF">{t.common.roles.HOTEL_STAFF}</option>
                   <option value="ADMIN">{t.common.roles.ADMIN}</option>
                 </select>
+                <span className={styles.accountHint}>
+                  {interpolate(t.common.devToolbar.currentAccount, {
+                    account: user?.email ?? t.common.roles.GUEST,
+                  })}
+                </span>
               </label>
             ) : (
               <div className={styles.field}>
@@ -139,14 +144,15 @@ export function DevToolbar() {
                   <button
                     type="button"
                     className={styles.resetButton}
+                    title={t.common.devToolbar.resetAllHint}
                     onClick={() => {
-                      sessionBookingsStore.clear();
+                      resetAllMockData();
                       window.location.reload();
                     }}
                     disabled={isApiMode}
                   >
                     <RotateCcw size={14} aria-hidden="true" />
-                    <span>{t.common.devToolbar.resetBookings}</span>
+                    <span>{t.common.devToolbar.resetAllData}</span>
                   </button>
                 </div>
               </>

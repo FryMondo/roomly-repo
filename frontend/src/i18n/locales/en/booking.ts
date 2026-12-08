@@ -8,7 +8,7 @@ export const bookingEn = {
   maintenanceWarningText:
     'This room is currently in maintenance status and cannot accept new bookings. Please choose another room.',
   mockGuestNotice:
-    'Phase 1 Demo Mode: bookings are saved locally in sessionStorage and add the period to the room bookedPeriods.',
+    'Demo Mode: bookings are saved locally in localStorage bound to your account and add the period to the room bookedPeriods.',
   form: {
     checkInLabel: 'Check-in Date',
     checkOutLabel: 'Check-out Date',

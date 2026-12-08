@@ -6,7 +6,8 @@ export const bookingUk = {
   bookedPeriodsHint: 'Оберіть дати заселення та виселення, що не перетинаються з наведеними періодами.',
   maintenanceWarningTitle: 'Номер на технічному обслуговуванні',
   maintenanceWarningText: 'Наразі цей номер переведено у статус maintenance і не приймає нових бронювань. Оберіть інший номер готелю.',
-  mockGuestNotice: 'Демо-режим Фази 1: бронювання зберігається локально у sessionStorage та додає період у bookedPeriods номера.',
+  mockGuestNotice:
+    'Демо-режим: бронювання зберігається локально у localStorage із прив’язкою до вашого акаунта та додає період у bookedPeriods номера.',
   form: {
     checkInLabel: 'Дата заселення',
     checkOutLabel: 'Дата виселення',

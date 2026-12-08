@@ -6,6 +6,7 @@ import { EmptyState } from '@/components/states/EmptyState';
 import { ErrorState } from '@/components/states/ErrorState';
 import { LoadingState } from '@/components/states/LoadingState';
 import { Badge } from '@/components/ui/Badge';
+import { useAuth } from '@/context/AuthContext';
 import { useDevSettings } from '@/context/DevSettingsContext';
 import { useLocale } from '@/context/LocaleContext';
 import { interpolate } from '@/i18n';
@@ -17,6 +18,7 @@ import styles from './BookingSuccessPage.module.css';
 
 export function BookingSuccessPage() {
   const { bookingId = '' } = useParams<{ bookingId: string }>();
+  const { user } = useAuth();
   const { settings } = useDevSettings();
   const { locale, t } = useLocale();
 
@@ -57,7 +59,7 @@ export function BookingSuccessPage() {
     return () => {
       cancelled = true;
     };
-  }, [bookingId, settings.dataSource, settings.delayMs, settings.scenario, settings.demoRole, reloadKey]);
+  }, [bookingId, settings.dataSource, settings.delayMs, settings.scenario, user?.id, reloadKey]);
 
   if (isLoading) {
     return <LoadingState />;

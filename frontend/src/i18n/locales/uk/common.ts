@@ -101,7 +101,9 @@ export const commonUk = {
     },
     role: 'Роль (демо)',
     authenticatedRole: 'Автентифікована роль',
-    resetBookings: 'Скинути mock-бронювання',
+    currentAccount: 'Поточний акаунт: {account}',
+    resetAllData: 'Скинути всі демо-дані',
+    resetAllHint: 'Очистити користувачів, сесію, бронювання та оцінки в localStorage і повернути початковий стан',
     quickRoutes: 'Швидкі переходи',
     apiNotice: 'Режим API: запити йдуть на {baseUrl} із credentials: include.',
     prodAdminNotice:

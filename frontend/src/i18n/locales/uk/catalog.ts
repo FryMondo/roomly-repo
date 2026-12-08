@@ -31,7 +31,7 @@ export const catalogUk = {
   resultsCount: 'Знайдено готелів: {count}',
   fromPrice: 'від {price} грн / ніч',
   noPrice: 'Ціна уточнюється',
-  ratingReviews: '({count} оцінок)',
+  ratingReviews: '({count})',
   viewHotel: 'Переглянути готель',
   noPhoto: 'Фото відсутнє',
   emptyNoHotelsTitle: 'Каталог готелів порожній',

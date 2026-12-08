@@ -1,7 +1,7 @@
 import { isApiError } from '@/api/apiError';
 import { httpClient } from '@/api/httpClient';
 import type { AuthRepository } from '@/services/contracts';
-import type { AuthSession, SignInInput, SignUpInput, User } from '@/types';
+import type { AuthSession, SignInInput, SignUpInput, UpdateProfileInput, User } from '@/types';
 import type {
   GatewayAuthSessionResponseDto,
   GatewaySignInDto,
@@ -24,8 +24,9 @@ export const authApiRepository: AuthRepository = {
   },
 
   async signIn(input: SignInInput): Promise<AuthSession> {
+    // Gateway cfd773d currently accepts email only; phone login integrates in Phase 6.
     const payload: GatewaySignInDto = {
-      email: input.email,
+      email: input.identifier.trim(),
       password: input.password,
     };
     const session = await httpClient.post<GatewayAuthSessionResponseDto>(
@@ -58,5 +59,11 @@ export const authApiRepository: AuthRepository = {
 
   async logout(): Promise<void> {
     await httpClient.post<void>('/auth/logout');
+  },
+
+  async updateProfile(input: UpdateProfileInput): Promise<User> {
+    // Phase 6 stub: Gateway cfd773d does not yet expose PATCH /users/me.
+    const dto = await httpClient.patch<GatewayUserResponseDto>('/users/me', input);
+    return mapUserDto(dto);
   },
 };

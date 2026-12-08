@@ -1,88 +1,207 @@
+import { ApiError } from '@/api/apiError';
+import { getDictionary } from '@/i18n';
 import type { AuthRepository } from '@/services/contracts';
-import { getDevSettings, updateDevSettings } from '@/services/devSettingsStore';
-import type { AuthSession, DemoActorRole, SignInInput, SignUpInput, User, UserRole } from '@/types';
+import type {
+  AuthSession,
+  DemoActorRole,
+  SignInInput,
+  SignUpInput,
+  UpdateProfileInput,
+  User,
+} from '@/types';
+import {
+  isValidPhone,
+  normalizeEmail,
+  normalizePhone,
+  normalizeTelegram,
+  TELEGRAM_PATTERN,
+} from '@/utils/phone';
+import {
+  clearSession,
+  createUuid,
+  findByEmail,
+  findByIdentifier,
+  findByPhone,
+  getDemoAccountByRole,
+  getSessionUser,
+  insertUser,
+  setSession,
+  toPublicUser,
+  updateUser,
+} from './mockUsersStore';
 import { applyMockRuntime } from './runtime';
 
-const MOCK_PRESET_BY_ROLE: Record<
-  UserRole,
-  { id: string; email: string; fullName: string; phone: string }
-> = {
-  CLIENT: {
-    id: '11111111-1111-4111-8111-111111111111',
-    email: 'client@roomly.local',
-    fullName: 'Олена Коваленко',
-    phone: '+380 67 123 45 67',
-  },
-  HOTEL_STAFF: {
-    id: '22222222-2222-4222-8222-222222222222',
-    email: 'manager@roomly.local',
-    fullName: 'Тарас Мельник',
-    phone: '+380 50 765 43 21',
-  },
-  ADMIN: {
-    id: '33333333-3333-4333-8333-333333333333',
-    email: 'admin@roomly.local',
-    fullName: 'Ірина Савченко',
-    phone: '+380 63 999 00 11',
-  },
-};
-
-export function getMockUserIdForRole(role: DemoActorRole): string {
+export function switchMockDemoRole(role: DemoActorRole): User | null {
   if (role === 'GUEST') {
-    return 'demo-guest';
+    clearSession();
+    return null;
   }
-  return MOCK_PRESET_BY_ROLE[role].id;
-}
-
-function buildDemoUser(role: UserRole, emailOverride?: string, fullNameOverride?: string): User {
-  const now = '2026-10-01T10:00:00.000Z';
-  const preset = MOCK_PRESET_BY_ROLE[role];
-  return {
-    id: preset.id,
-    email: emailOverride || preset.email,
-    role,
-    fullName: fullNameOverride || preset.fullName,
-    phone: preset.phone,
-    createdAt: now,
-    updatedAt: now,
-  };
+  const account = getDemoAccountByRole(role);
+  setSession({
+    userId: account.id,
+    source: 'devToolbar',
+    createdAt: new Date().toISOString(),
+  });
+  return getSessionUser();
 }
 
 export const authMockRepository: AuthRepository = {
   async getMe(): Promise<User | null> {
-    const { demoRole } = getDevSettings();
-    if (demoRole === 'GUEST') {
-      return null;
-    }
-    return buildDemoUser(demoRole);
+    return getSessionUser();
   },
 
   async signIn(input: SignInInput): Promise<AuthSession> {
     await applyMockRuntime({ kind: 'write' });
-    const nextRole: UserRole = input.email.toLowerCase().includes('admin')
-      ? 'ADMIN'
-      : input.email.toLowerCase().includes('manager')
-        ? 'HOTEL_STAFF'
-        : 'CLIENT';
+    const dict = getDictionary();
 
-    updateDevSettings({ demoRole: nextRole });
+    const record = findByIdentifier(input.identifier);
+    if (!record || record.password !== input.password) {
+      throw new ApiError({
+        status: 401,
+        code: 'INVALID_CREDENTIALS',
+        userMessage: dict.cabinets.auth.errors.invalidCredentials,
+      });
+    }
+
+    if (record.isBlocked) {
+      throw new ApiError({
+        status: 403,
+        code: 'USER_BLOCKED',
+        userMessage: dict.cabinets.auth.errors.blocked,
+      });
+    }
+
+    setSession({
+      userId: record.id,
+      source: 'form',
+      createdAt: new Date().toISOString(),
+    });
+
     return {
-      user: buildDemoUser(nextRole, input.email),
+      user: toPublicUser(record),
       expiresIn: 900,
     };
   },
 
   async signUp(input: SignUpInput): Promise<AuthSession> {
     await applyMockRuntime({ kind: 'write' });
-    updateDevSettings({ demoRole: 'CLIENT' });
+    const dict = getDictionary();
+
+    const fullName = input.fullName.trim();
+    const email = normalizeEmail(input.email);
+    const phone = normalizePhone(input.phone);
+
+    if (
+      fullName.length < 2 ||
+      !email.includes('@') ||
+      !isValidPhone(phone) ||
+      input.password.length < 8
+    ) {
+      throw ApiError.fromStatus(400);
+    }
+
+    if (findByEmail(email)) {
+      throw new ApiError({
+        status: 409,
+        code: 'EMAIL_TAKEN',
+        userMessage: dict.cabinets.auth.errors.emailTaken,
+        details: { field: 'email' },
+      });
+    }
+
+    if (findByPhone(phone)) {
+      throw new ApiError({
+        status: 409,
+        code: 'PHONE_TAKEN',
+        userMessage: dict.cabinets.auth.errors.phoneTaken,
+        details: { field: 'phone' },
+      });
+    }
+
+    const now = new Date().toISOString();
+    const record = insertUser({
+      id: createUuid(),
+      email,
+      phone,
+      fullName,
+      role: 'CLIENT',
+      isBlocked: false,
+      password: input.password,
+      createdAt: now,
+      updatedAt: now,
+    });
+
+    setSession({
+      userId: record.id,
+      source: 'form',
+      createdAt: now,
+    });
+
     return {
-      user: buildDemoUser('CLIENT', input.email, input.fullName),
+      user: toPublicUser(record),
       expiresIn: 900,
     };
   },
 
   async logout(): Promise<void> {
     await applyMockRuntime({ kind: 'write' });
-    updateDevSettings({ demoRole: 'GUEST' });
+    clearSession();
+  },
+
+  async updateProfile(input: UpdateProfileInput): Promise<User> {
+    await applyMockRuntime({ kind: 'write' });
+    const dict = getDictionary();
+
+    const current = getSessionUser();
+    if (!current) {
+      throw ApiError.fromStatus(401);
+    }
+
+    const fullName = input.fullName.trim();
+    const email = normalizeEmail(input.email);
+    const phone = normalizePhone(input.phone);
+    const rawTelegram = input.telegram?.trim() ?? '';
+
+    if (
+      fullName.length < 2 ||
+      !email.includes('@') ||
+      !isValidPhone(phone) ||
+      (rawTelegram !== '' && !TELEGRAM_PATTERN.test(rawTelegram))
+    ) {
+      throw ApiError.fromStatus(400);
+    }
+
+    const existingEmail = findByEmail(email);
+    if (existingEmail && existingEmail.id !== current.id) {
+      throw new ApiError({
+        status: 409,
+        code: 'EMAIL_TAKEN',
+        userMessage: dict.cabinets.auth.errors.emailTaken,
+        details: { field: 'email' },
+      });
+    }
+
+    const existingPhone = findByPhone(phone);
+    if (existingPhone && existingPhone.id !== current.id) {
+      throw new ApiError({
+        status: 409,
+        code: 'PHONE_TAKEN',
+        userMessage: dict.cabinets.auth.errors.phoneTaken,
+        details: { field: 'phone' },
+      });
+    }
+
+    const updated = updateUser(current.id, {
+      fullName,
+      email,
+      phone,
+      telegram: normalizeTelegram(rawTelegram),
+    });
+
+    if (!updated) {
+      throw ApiError.fromStatus(404);
+    }
+
+    return toPublicUser(updated);
   },
 };

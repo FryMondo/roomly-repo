@@ -14,6 +14,7 @@ import { Link, useParams, useSearchParams } from 'react-router-dom';
 import { getUserErrorMessage, isApiError } from '@/api/apiError';
 import { FallbackImage } from '@/components/media/FallbackImage';
 import { ImageLightbox } from '@/components/media/ImageLightbox';
+import { HotelRatingWidget } from '@/components/rating/HotelRatingWidget';
 import { EmptyState } from '@/components/states/EmptyState';
 import { ErrorState } from '@/components/states/ErrorState';
 import { LoadingState } from '@/components/states/LoadingState';
@@ -22,7 +23,7 @@ import { useLocale } from '@/context/LocaleContext';
 import { interpolate } from '@/i18n';
 import { getServices } from '@/services';
 import type { Hotel, HotelAmenityKey, HotelContacts } from '@/types';
-import { splitDescriptionParagraphs } from '@/utils/formatters';
+import { formatReviewsCount, splitDescriptionParagraphs } from '@/utils/formatters';
 import {
   buildRoomFilterQueryString,
   parseRoomFilterSearchParams,
@@ -268,7 +269,7 @@ export function HotelDetailsPage() {
               <strong>{interpolate(t.hotel.ratingLabel, { rating: hotel.rating.toFixed(1) })}</strong>
               {hotel.reviewsCount !== undefined ? (
                 <span className={styles.reviewsText}>
-                  · {interpolate(t.hotel.reviewsCount, { count: hotel.reviewsCount })}
+                  · {formatReviewsCount(hotel.reviewsCount, locale)}
                 </span>
               ) : null}
             </div>
@@ -289,6 +290,9 @@ export function HotelDetailsPage() {
             {t.hotel.sections.amenities}
           </a>
         ) : null}
+        <a href="#rating" className={styles.localNavLink}>
+          {t.hotel.sections.rating}
+        </a>
         <a href="#location" className={styles.localNavLink}>
           {t.hotel.sections.location}
         </a>
@@ -328,6 +332,41 @@ export function HotelDetailsPage() {
           </ul>
         </section>
       ) : null}
+
+      <section id="rating" className={styles.section}>
+        <h2 className={styles.sectionTitle}>{t.hotel.rating.title}</h2>
+        <div className={styles.ratingSummary}>
+          {hotel.rating !== undefined ? (
+            <>
+              <span className={styles.ratingValue}>
+                <Star size={20} className={styles.ratingStar} aria-hidden="true" />
+                <strong>{hotel.rating.toFixed(1)}</strong>
+              </span>
+              {hotel.reviewsCount !== undefined ? (
+                <span className={styles.reviewsText}>
+                  {formatReviewsCount(hotel.reviewsCount, locale)}
+                </span>
+              ) : null}
+            </>
+          ) : (
+            <span className={styles.reviewsText}>{t.hotel.rating.noRatings}</span>
+          )}
+        </div>
+        <HotelRatingWidget
+          hotelId={hotel.id}
+          onRated={(summary) =>
+            setHotel((prev) =>
+              prev
+                ? {
+                    ...prev,
+                    rating: summary.rating,
+                    reviewsCount: summary.reviewsCount,
+                  }
+                : prev,
+            )
+          }
+        />
+      </section>
 
       <section id="location" className={styles.section}>
         <div className={styles.sectionHeader}>

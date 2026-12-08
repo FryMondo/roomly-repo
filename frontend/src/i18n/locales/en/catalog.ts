@@ -31,7 +31,7 @@ export const catalogEn = {
   resultsCount: 'Hotels found: {count}',
   fromPrice: 'from {price} UAH / night',
   noPrice: 'Price on request',
-  ratingReviews: '({count} reviews)',
+  ratingReviews: '({count})',
   viewHotel: 'View Hotel',
   noPhoto: 'No photo',
   emptyNoHotelsTitle: 'Hotels catalog is empty',
