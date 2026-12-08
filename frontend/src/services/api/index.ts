@@ -2,6 +2,7 @@ import type { ServiceRegistry } from '@/services/contracts';
 import { authApiRepository } from './authApiRepository';
 import { bookingApiRepository } from './bookingApiRepository';
 import { hotelApiRepository } from './hotelApiRepository';
+import { managerApiRepository } from './managerApiRepository';
 import { roomApiRepository } from './roomApiRepository';
 
 export const apiServices: ServiceRegistry = {
@@ -9,4 +10,5 @@ export const apiServices: ServiceRegistry = {
   rooms: roomApiRepository,
   bookings: bookingApiRepository,
   auth: authApiRepository,
+  manager: managerApiRepository,
 };

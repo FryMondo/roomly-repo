@@ -34,6 +34,8 @@ export interface HotelContacts {
   telegram?: string;
 }
 
+export type HotelModerationStatus = 'approved' | 'pending_moderation' | 'rejected';
+
 export interface Hotel {
   id: string;
   name: string;
@@ -51,6 +53,9 @@ export interface Hotel {
   amenities: HotelAmenities;
   coordinates?: HotelCoordinates;
   contacts?: HotelContacts;
+  managerId?: string;
+  moderationStatus?: HotelModerationStatus;
+  moderationComment?: string;
   createdAt: string;
 }
 

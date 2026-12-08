@@ -4,9 +4,9 @@ import { getAdminManagerCabinetPath } from '@/app/routes';
 import { Badge } from '@/components/ui/Badge';
 import { useAuth } from '@/context/AuthContext';
 import { useLocale } from '@/context/LocaleContext';
-import { MOCK_HOTELS } from '@/data/mockHotels';
 import { getManagerDisplayName, MOCK_MANAGERS } from '@/data/mockManagers';
 import { interpolate, type Dictionary } from '@/i18n';
+import { mockHotelsStore } from '@/services/mock/mockHotelsStore';
 import styles from '../system/CabinetScaffold.module.css';
 
 export type AdminPageKey = keyof Dictionary['cabinets']['admin']['pages'];
@@ -29,9 +29,9 @@ export function AdminScaffoldPage({ pageKey }: { pageKey: AdminPageKey }) {
       {pageKey === 'managers' ? (
         <div className={styles.managersList}>
           {MOCK_MANAGERS.map((manager) => {
-            const assignedHotels = manager.hotelIds
-              .map((hotelId) => MOCK_HOTELS.find((h) => h.id === hotelId)?.name)
-              .filter((name): name is string => Boolean(name));
+            const assignedHotels = mockHotelsStore
+              .listByManager(manager.id)
+              .map((hotel) => hotel.name);
 
             return (
               <article key={manager.id} className={styles.managerCard}>
@@ -51,7 +51,7 @@ export function AdminScaffoldPage({ pageKey }: { pageKey: AdminPageKey }) {
                     />
                     <span>
                       {interpolate(t.cabinets.admin.managers.hotelsCount, {
-                        count: manager.hotelIds.length,
+                        count: assignedHotels.length,
                       })}
                       {assignedHotels.length > 0 ? ` — ${assignedHotels.join(', ')}` : ''}
                     </span>

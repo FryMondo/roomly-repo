@@ -10,6 +10,7 @@ export type ApiErrorCode =
   | 'CONFLICT'
   | 'EMAIL_TAKEN'
   | 'PHONE_TAKEN'
+  | 'ROOM_NUMBER_TAKEN'
   | 'VALIDATION_ERROR'
   | 'RATE_LIMITED'
   | 'SERVER_ERROR'

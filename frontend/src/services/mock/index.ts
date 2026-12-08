@@ -2,6 +2,7 @@ import type { ServiceRegistry } from '@/services/contracts';
 import { authMockRepository } from './authMockRepository';
 import { bookingMockRepository } from './bookingMockRepository';
 import { hotelMockRepository } from './hotelMockRepository';
+import { managerMockRepository } from './managerMockRepository';
 import { roomMockRepository } from './roomMockRepository';
 
 export const mockServices: ServiceRegistry = {
@@ -9,4 +10,5 @@ export const mockServices: ServiceRegistry = {
   rooms: roomMockRepository,
   bookings: bookingMockRepository,
   auth: authMockRepository,
+  manager: managerMockRepository,
 };

@@ -583,13 +583,15 @@
 
 @media (max-width: 860px) {
   .cabinetGrid {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
     gap: var(--space-4);
   }
 
   .sidebar {
     position: static;
     padding: var(--space-4);
+    min-width: 0;
+    max-width: 100%;
   }
 
   .sidebarNav {
