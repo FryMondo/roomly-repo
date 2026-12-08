@@ -1,0 +1,181 @@
+import { CheckCircle2, Clock3, XCircle } from 'lucide-react';
+import { useEffect, useState } from 'react';
+import { Link, useParams } from 'react-router-dom';
+import { getUserErrorMessage, isApiError } from '@/api/apiError';
+import { EmptyState } from '@/components/states/EmptyState';
+import { ErrorState } from '@/components/states/ErrorState';
+import { LoadingState } from '@/components/states/LoadingState';
+import { Badge } from '@/components/ui/Badge';
+import { useDevSettings } from '@/context/DevSettingsContext';
+import { interpolate, uk } from '@/i18n';
+import { getServices } from '@/services';
+import type { Booking } from '@/types';
+import { formatNumberUk, formatRoomTitle } from '@/utils/formatters';
+import { formatDateUk } from '@/utils/stayDates';
+import styles from './BookingSuccessPage.module.css';
+
+export function BookingSuccessPage() {
+  const { bookingId = '' } = useParams<{ bookingId: string }>();
+  const { settings } = useDevSettings();
+
+  const [booking, setBooking] = useState<Booking | null>(null);
+  const [isLoading, setIsLoading] = useState(true);
+  const [notFound, setNotFound] = useState(false);
+  const [errorMessage, setErrorMessage] = useState<string | null>(null);
+  const [reloadKey, setReloadKey] = useState(0);
+
+  useEffect(() => {
+    let cancelled = false;
+    setIsLoading(true);
+    setNotFound(false);
+    setErrorMessage(null);
+
+    getServices()
+      .bookings.getById(bookingId)
+      .then((data) => {
+        if (!cancelled) {
+          setBooking(data);
+        }
+      })
+      .catch((error: unknown) => {
+        if (!cancelled) {
+          if (isApiError(error) && error.status === 404) {
+            setNotFound(true);
+          } else {
+            setErrorMessage(getUserErrorMessage(error));
+          }
+        }
+      })
+      .finally(() => {
+        if (!cancelled) {
+          setIsLoading(false);
+        }
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [bookingId, settings.dataSource, settings.delayMs, settings.scenario, reloadKey]);
+
+  if (isLoading) {
+    return <LoadingState />;
+  }
+
+  if (notFound) {
+    return (
+      <EmptyState
+        title={uk.booking.success.notFoundTitle}
+        description={uk.booking.success.notFoundDescription}
+        action={
+          <Link to="/hotels" className={styles.primaryLink}>
+            {uk.booking.success.toCatalog}
+          </Link>
+        }
+      />
+    );
+  }
+
+  if (errorMessage || !booking) {
+    return (
+      <ErrorState
+        message={errorMessage ?? uk.errors.http.unknown}
+        onRetry={() => setReloadKey((prev) => prev + 1)}
+      />
+    );
+  }
+
+  const statusTone =
+    booking.status === 'confirmed'
+      ? 'success'
+      : booking.status === 'cancelled'
+        ? 'danger'
+        : 'warning';
+
+  const subtitle =
+    booking.status === 'confirmed'
+      ? uk.booking.success.confirmedSubtitle
+      : booking.status === 'cancelled'
+        ? uk.booking.success.cancelledSubtitle
+        : uk.booking.success.pendingSubtitle;
+
+  return (
+    <section className={styles.card}>
+      <div className={styles.header}>
+        <span className={styles.iconWrap} aria-hidden="true">
+          {booking.status === 'confirmed' ? (
+            <CheckCircle2 size={32} />
+          ) : booking.status === 'cancelled' ? (
+            <XCircle size={32} />
+          ) : (
+            <Clock3 size={32} />
+          )}
+        </span>
+        <div>
+          <h1 className={styles.title}>{uk.booking.success.title}</h1>
+          <p className={styles.subtitle}>{subtitle}</p>
+        </div>
+      </div>
+
+      <dl className={styles.detailsGrid}>
+        <div className={styles.detailItem}>
+          <dt>{uk.booking.success.bookingCodeLabel}</dt>
+          <dd className={styles.mono}>{booking.code}</dd>
+        </div>
+
+        <div className={styles.detailItem}>
+          <dt>{uk.booking.success.statusLabel}</dt>
+          <dd>
+            <Badge tone={statusTone}>{uk.booking.statuses[booking.status]}</Badge>
+          </dd>
+        </div>
+
+        <div className={styles.detailItem}>
+          <dt>{uk.booking.success.hotelLabel}</dt>
+          <dd>{booking.hotelName || `#${booking.hotelId}`}</dd>
+        </div>
+
+        <div className={styles.detailItem}>
+          <dt>{uk.booking.success.roomLabel}</dt>
+          <dd>{formatRoomTitle(booking.roomType, booking.roomNumber)}</dd>
+        </div>
+
+        <div className={styles.detailItem}>
+          <dt>{uk.booking.success.datesLabel}</dt>
+          <dd>
+            {formatDateUk(booking.checkIn)} – {formatDateUk(booking.checkOut)}
+          </dd>
+        </div>
+
+        <div className={styles.detailItem}>
+          <dt>{uk.booking.success.nightsLabel}</dt>
+          <dd>
+            {interpolate(uk.booking.success.nightsCount, { count: booking.nights })}
+          </dd>
+        </div>
+
+        <div className={styles.detailItem}>
+          <dt>{uk.booking.success.guestsLabel}</dt>
+          <dd>{booking.guests}</dd>
+        </div>
+
+        <div className={styles.detailItem}>
+          <dt>{uk.booking.success.totalLabel}</dt>
+          <dd>
+            {booking.totalPrice > 0
+              ? `${formatNumberUk(booking.totalPrice)} ${uk.common.currency.uah}`
+              : '—'}
+          </dd>
+        </div>
+      </dl>
+
+      <div className={styles.actions}>
+        <Link to="/hotels" className={styles.primaryLink}>
+          {uk.booking.success.toCatalog}
+        </Link>
+        <Link to="/client/bookings" className={styles.secondaryLink}>
+          {uk.booking.success.toMyBookings}
+        </Link>
+      </div>
+    </section>
+  );
+}

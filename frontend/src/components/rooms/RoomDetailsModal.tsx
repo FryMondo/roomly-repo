@@ -1,0 +1,278 @@
+import {
+  CalendarClock,
+  Check,
+  ChevronLeft,
+  ChevronRight,
+  ImageOff,
+  Maximize2,
+  Users,
+  Wrench,
+  X,
+} from 'lucide-react';
+import { useEffect, useId, useRef, useState } from 'react';
+import { Link } from 'react-router-dom';
+import { useNativeDialog } from '@/components/media/useNativeDialog';
+import { Badge } from '@/components/ui/Badge';
+import { Button } from '@/components/ui/Button';
+import { interpolate, uk } from '@/i18n';
+import type { Room, RoomAmenityKey } from '@/types';
+import { formatPricePerNight, formatRoomTitle } from '@/utils/formatters';
+import { formatBookedPeriodUk, getActiveOrUpcomingPeriods } from '@/utils/stayDates';
+import styles from './RoomDetailsModal.module.css';
+
+interface RoomDetailsModalProps {
+  hotelId: string;
+  hotelName: string;
+  room: Room | null;
+  onClose: () => void;
+}
+
+export function RoomDetailsModal({
+  hotelId,
+  hotelName,
+  room,
+  onClose,
+}: RoomDetailsModalProps) {
+  const dialogRef = useRef<HTMLDialogElement>(null);
+  const titleId = useId();
+  const [slideIndex, setSlideIndex] = useState(0);
+
+  const isOpen = room !== null;
+
+  useEffect(() => {
+    setSlideIndex(0);
+  }, [room?.id]);
+
+  useNativeDialog(dialogRef, isOpen, onClose);
+
+  const images = room?.images ?? [];
+
+  useEffect(() => {
+    if (!isOpen || images.length < 2) return;
+
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'ArrowLeft') {
+        event.preventDefault();
+        setSlideIndex((prev) => (prev - 1 + images.length) % images.length);
+      } else if (event.key === 'ArrowRight') {
+        event.preventDefault();
+        setSlideIndex((prev) => (prev + 1) % images.length);
+      }
+    };
+
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [isOpen, images.length]);
+
+  const activeBookedPeriods = room ? getActiveOrUpcomingPeriods(room.bookedPeriods) : [];
+  const enabledAmenities = room
+    ? (Object.entries(room.amenities) as [RoomAmenityKey, boolean][])
+        .filter(([, enabled]) => enabled)
+        .map(([key]) => key)
+    : [];
+
+  const currentImage = images[slideIndex];
+  const isMaintenance = room?.operationalStatus === 'maintenance';
+
+  return (
+    <dialog
+      ref={dialogRef}
+      className={styles.dialog}
+      aria-labelledby={titleId}
+      {...({ closedby: 'any' } as Record<string, string>)}
+    >
+      {room ? (
+        <div className={styles.container}>
+          <header className={styles.header}>
+            <div>
+              <p className={styles.eyebrow}>{hotelName}</p>
+              <h1 id={titleId} className={styles.title}>
+                {formatRoomTitle(room.roomType, room.roomNumber)}
+              </h1>
+            </div>
+            <button
+              type="button"
+              className={styles.closeButton}
+              onClick={onClose}
+              aria-label={uk.common.actions.close}
+              autoFocus
+            >
+              <X size={20} aria-hidden="true" />
+            </button>
+          </header>
+
+          <div className={styles.body}>
+            <section
+              className={styles.carousel}
+              aria-label={uk.rooms.modal.carouselAria}
+            >
+              {images.length === 0 ? (
+                <div className={styles.placeholder}>
+                  <ImageOff size={32} aria-hidden="true" />
+                  <span>{uk.rooms.noPhoto}</span>
+                </div>
+              ) : (
+                <>
+                  {currentImage ? (
+                    <img
+                      src={currentImage.url}
+                      alt={currentImage.alt}
+                      className={styles.carouselImage}
+                    />
+                  ) : null}
+                  {images.length > 1 ? (
+                    <>
+                      <button
+                        type="button"
+                        className={`${styles.carouselArrow} ${styles.prevArrow}`}
+                        onClick={() =>
+                          setSlideIndex(
+                            (prev) => (prev - 1 + images.length) % images.length,
+                          )
+                        }
+                        aria-label={uk.common.actions.prevPhoto}
+                      >
+                        <ChevronLeft size={20} aria-hidden="true" />
+                      </button>
+                      <button
+                        type="button"
+                        className={`${styles.carouselArrow} ${styles.nextArrow}`}
+                        onClick={() =>
+                          setSlideIndex((prev) => (prev + 1) % images.length)
+                        }
+                        aria-label={uk.common.actions.nextPhoto}
+                      >
+                        <ChevronRight size={20} aria-hidden="true" />
+                      </button>
+                      <span className={styles.carouselCounter} aria-live="polite">
+                        {interpolate(uk.hotel.gallery.counter, {
+                          current: slideIndex + 1,
+                          total: images.length,
+                        })}
+                      </span>
+                    </>
+                  ) : null}
+                </>
+              )}
+            </section>
+
+            <div className={styles.metaRow}>
+              <span className={styles.price}>
+                {formatPricePerNight(room.pricePerNight)}
+              </span>
+              <div className={styles.badges}>
+                <Badge tone="neutral">
+                  <Users size={14} aria-hidden="true" />
+                  {interpolate(uk.rooms.capacityLabel, { count: room.capacity })}
+                </Badge>
+                {room.areaSqm ? (
+                  <Badge tone="neutral">
+                    <Maximize2 size={14} aria-hidden="true" />
+                    {interpolate(uk.rooms.areaLabel, { area: room.areaSqm })}
+                  </Badge>
+                ) : null}
+                {isMaintenance ? (
+                  <Badge tone="warning">
+                    <Wrench size={14} aria-hidden="true" />
+                    {uk.rooms.maintenanceBadge}
+                  </Badge>
+                ) : null}
+              </div>
+            </div>
+
+            {isMaintenance ? (
+              <div className={styles.maintenanceBanner} role="status">
+                {uk.rooms.maintenanceNotice}
+              </div>
+            ) : null}
+
+            <section className={styles.section}>
+              <h2 className={styles.sectionTitle}>
+                {uk.rooms.modal.characteristicsTitle}
+              </h2>
+              <dl className={styles.specsGrid}>
+                <div className={styles.specItem}>
+                  <dt>{uk.rooms.modal.typeLabel}</dt>
+                  <dd>{room.roomType}</dd>
+                </div>
+                <div className={styles.specItem}>
+                  <dt>{uk.rooms.modal.numberLabel}</dt>
+                  <dd>№{room.roomNumber}</dd>
+                </div>
+                <div className={styles.specItem}>
+                  <dt>{uk.rooms.modal.capacityFieldLabel}</dt>
+                  <dd>{interpolate(uk.rooms.capacityLabel, { count: room.capacity })}</dd>
+                </div>
+                {room.areaSqm ? (
+                  <div className={styles.specItem}>
+                    <dt>{uk.rooms.modal.areaFieldLabel}</dt>
+                    <dd>{interpolate(uk.rooms.areaLabel, { area: room.areaSqm })}</dd>
+                  </div>
+                ) : null}
+              </dl>
+            </section>
+
+            {room.description ? (
+              <section className={styles.section}>
+                <h2 className={styles.sectionTitle}>
+                  {uk.rooms.modal.descriptionTitle}
+                </h2>
+                <p className={styles.description}>{room.description}</p>
+              </section>
+            ) : null}
+
+            {enabledAmenities.length > 0 ? (
+              <section className={styles.section}>
+                <h2 className={styles.sectionTitle}>
+                  {uk.rooms.modal.amenitiesTitle}
+                </h2>
+                <ul className={styles.amenitiesList}>
+                  {enabledAmenities.map((key) => (
+                    <li key={key} className={styles.amenityItem}>
+                      <Check size={16} className={styles.amenityIcon} aria-hidden="true" />
+                      <span>{uk.rooms.amenities[key]}</span>
+                    </li>
+                  ))}
+                </ul>
+              </section>
+            ) : null}
+
+            {activeBookedPeriods.length > 0 ? (
+              <section className={styles.bookedBox}>
+                <div className={styles.bookedHeader}>
+                  <CalendarClock size={18} aria-hidden="true" />
+                  <h2 className={styles.sectionTitle}>
+                    {uk.rooms.modal.bookedPeriodsTitle}
+                  </h2>
+                </div>
+                <p className={styles.bookedLead}>
+                  <strong>{uk.rooms.bookedOnLabel}</strong>{' '}
+                  {activeBookedPeriods.map(formatBookedPeriodUk).join(', ')}
+                </p>
+                <p className={styles.bookedHint}>{uk.rooms.modal.bookedPeriodsHint}</p>
+              </section>
+            ) : null}
+          </div>
+
+          <footer className={styles.footer}>
+            <Button variant="secondary" onClick={onClose}>
+              {uk.common.actions.close}
+            </Button>
+            {isMaintenance ? (
+              <Button variant="primary" disabled>
+                {uk.rooms.modal.unavailableButton}
+              </Button>
+            ) : (
+              <Link
+                to={`/hotels/${hotelId}/rooms/${room.id}/book`}
+                className={styles.bookLink}
+              >
+                {uk.rooms.modal.bookButton}
+              </Link>
+            )}
+          </footer>
+        </div>
+      ) : null}
+    </dialog>
+  );
+}
