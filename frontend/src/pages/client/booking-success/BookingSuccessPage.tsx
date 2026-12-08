@@ -100,10 +100,17 @@ export function BookingSuccessPage() {
         ? t.booking.success.cancelledSubtitle
         : t.booking.success.pendingSubtitle;
 
+  const statusIconClass =
+    booking.status === 'confirmed'
+      ? styles.iconSuccess
+      : booking.status === 'cancelled'
+        ? styles.iconDanger
+        : styles.iconWarning;
+
   return (
     <section className={styles.card}>
       <div className={styles.header}>
-        <span className={styles.iconWrap} aria-hidden="true">
+        <span className={`${styles.iconWrap} ${statusIconClass}`} aria-hidden="true">
           {booking.status === 'confirmed' ? (
             <CheckCircle2 size={32} />
           ) : booking.status === 'cancelled' ? (

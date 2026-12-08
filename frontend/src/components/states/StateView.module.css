@@ -8,21 +8,23 @@
   padding: var(--space-12) var(--space-6);
   background-color: var(--color-surface);
   border: 1px solid var(--color-border);
-  border-radius: var(--radius-lg);
+  border-radius: var(--radius-xl);
+  box-shadow: var(--shadow-sm);
 }
 
 .errorBox {
-  border-color: color-mix(in srgb, var(--color-danger) 32%, var(--color-border));
+  border-color: var(--color-danger-border);
 }
 
 .iconWrap {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 56px;
-  height: 56px;
+  width: 3.75rem;
+  height: 3.75rem;
   border-radius: var(--radius-full);
   background-color: var(--color-surface-subtle);
+  border: 1px solid var(--color-border);
   color: var(--color-text-muted);
 }
 
@@ -47,10 +49,17 @@
   }
 }
 
+@media (prefers-reduced-motion: reduce) {
+  .spinner {
+    animation-duration: 2.4s;
+  }
+}
+
 .title {
   margin: 0;
-  font-size: var(--text-lg);
-  font-weight: 600;
+  font-family: var(--font-display);
+  font-size: var(--text-xl);
+  font-weight: 700;
   color: var(--color-text);
 }
 
@@ -59,6 +68,7 @@
   max-width: 52ch;
   font-size: var(--text-sm);
   color: var(--color-text-secondary);
+  line-height: var(--leading-relaxed);
 }
 
 .actions {

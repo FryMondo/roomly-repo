@@ -5,6 +5,7 @@
   background-color: var(--color-surface);
   border: 1px solid var(--color-border);
   border-radius: var(--radius-xl);
+  box-shadow: var(--shadow-md);
   text-align: center;
   display: flex;
   flex-direction: column;
@@ -16,27 +17,31 @@
   display: inline-flex;
   align-items: center;
   gap: var(--space-2);
-  padding: 0.35rem 0.9rem;
+  padding: 0.35rem 0.95rem;
+  border: 1px solid color-mix(in oklab, var(--color-brand) 28%, transparent);
   border-radius: var(--radius-full);
   background-color: var(--color-brand-soft);
   color: var(--color-brand);
-  font-family: var(--font-mono);
   font-size: var(--text-sm);
   font-weight: 700;
+  font-variant-numeric: tabular-nums;
 }
 
 .danger {
   background-color: var(--color-danger-bg);
+  border-color: var(--color-danger-border);
   color: var(--color-danger);
 }
 
 .warning {
   background-color: var(--color-warning-bg);
+  border-color: var(--color-warning-border);
   color: var(--color-warning);
 }
 
 .title {
   margin: 0;
+  font-family: var(--font-display);
   font-size: var(--text-2xl);
   font-weight: 700;
 }
@@ -45,11 +50,13 @@
   margin: 0;
   color: var(--color-text-secondary);
   font-size: var(--text-sm);
+  line-height: var(--leading-relaxed);
 }
 
 .hint {
   margin: 0;
   padding: var(--space-2) var(--space-3);
+  border: 1px solid var(--color-border);
   border-radius: var(--radius-md);
   background-color: var(--color-surface-subtle);
   color: var(--color-text-muted);
@@ -68,19 +75,41 @@
 .secondaryLink {
   display: inline-flex;
   align-items: center;
-  padding: 0.625rem 1.125rem;
+  justify-content: center;
+  min-height: 2.5rem;
+  padding: 0.6rem 1.2rem;
   border-radius: var(--radius-md);
   font-size: var(--text-sm);
   font-weight: 600;
   text-decoration: none;
+  transition:
+    background-color var(--duration-fast) var(--ease-out),
+    border-color var(--duration-fast) var(--ease-out);
 }
 
 .primaryLink {
   background-color: var(--color-brand);
   color: var(--color-brand-text);
+  box-shadow: var(--shadow-sm);
+}
+
+.primaryLink:hover {
+  background-color: var(--color-brand-hover);
 }
 
 .secondaryLink {
   border: 1px solid var(--color-border-strong);
   background-color: var(--color-surface);
+}
+
+.secondaryLink:hover {
+  background-color: var(--color-surface-subtle);
+  border-color: var(--color-brand);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .primaryLink,
+  .secondaryLink {
+    transition: none;
+  }
 }

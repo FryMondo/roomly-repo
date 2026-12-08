@@ -6,10 +6,16 @@
   border: 1px solid transparent;
   border-radius: var(--radius-md);
   font-weight: 600;
-  line-height: 1.2;
+  line-height: 1.25;
   cursor: pointer;
   text-decoration: none;
-  transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+  white-space: nowrap;
+  transition:
+    background-color var(--duration-fast) var(--ease-out),
+    border-color var(--duration-fast) var(--ease-out),
+    color var(--duration-fast) var(--ease-out),
+    box-shadow var(--duration-fast) var(--ease-out),
+    transform var(--duration-fast) var(--ease-out);
 }
 
 .button:disabled {
@@ -17,18 +23,25 @@
   cursor: not-allowed;
 }
 
+.button:active:not(:disabled) {
+  transform: scale(0.98);
+}
+
 .sm {
-  padding: 0.4375rem 0.75rem;
+  min-height: 2rem;
+  padding: 0.4rem 0.8rem;
   font-size: var(--text-xs);
 }
 
 .md {
-  padding: 0.625rem 1rem;
+  min-height: 2.5rem;
+  padding: 0.575rem 1.05rem;
   font-size: var(--text-sm);
 }
 
 .lg {
-  padding: 0.75rem 1.375rem;
+  min-height: 2.875rem;
+  padding: 0.725rem 1.4rem;
   font-size: var(--text-base);
 }
 
@@ -39,10 +52,12 @@
 .primary {
   background-color: var(--color-brand);
   color: var(--color-brand-text);
+  box-shadow: var(--shadow-sm);
 }
 
 .primary:hover:not(:disabled) {
   background-color: var(--color-brand-hover);
+  box-shadow: var(--shadow-md);
 }
 
 .secondary {
@@ -53,6 +68,7 @@
 
 .secondary:hover:not(:disabled) {
   background-color: var(--color-surface-subtle);
+  border-color: var(--color-brand);
 }
 
 .ghost {
@@ -71,5 +87,16 @@
 }
 
 .danger:hover:not(:disabled) {
-  opacity: 0.9;
+  filter: brightness(0.94);
+  box-shadow: var(--shadow-sm);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .button {
+    transition: background-color 80ms linear, border-color 80ms linear, color 80ms linear;
+  }
+
+  .button:active:not(:disabled) {
+    transform: none;
+  }
 }

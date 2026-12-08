@@ -1,11 +1,11 @@
 .card {
-  max-width: 760px;
+  max-width: 780px;
   margin: 0 auto;
   padding: var(--space-8);
   background-color: var(--color-surface);
   border: 1px solid var(--color-border);
   border-radius: var(--radius-xl);
-  box-shadow: var(--shadow-sm);
+  box-shadow: var(--shadow-md);
   display: flex;
   flex-direction: column;
   gap: var(--space-6);
@@ -15,22 +15,44 @@
   display: flex;
   align-items: flex-start;
   gap: var(--space-4);
+  padding-bottom: var(--space-4);
+  border-bottom: 1px solid var(--color-border);
 }
 
 .iconWrap {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 3.25rem;
-  height: 3.25rem;
+  width: 3.5rem;
+  height: 3.5rem;
   flex-shrink: 0;
+  border: 1px solid transparent;
   border-radius: var(--radius-full);
   background-color: var(--color-brand-soft);
   color: var(--color-brand);
 }
 
+.iconSuccess {
+  background-color: var(--color-success-bg);
+  border-color: var(--color-success-border);
+  color: var(--color-success);
+}
+
+.iconWarning {
+  background-color: var(--color-warning-bg);
+  border-color: var(--color-warning-border);
+  color: var(--color-warning);
+}
+
+.iconDanger {
+  background-color: var(--color-danger-bg);
+  border-color: var(--color-danger-border);
+  color: var(--color-danger);
+}
+
 .title {
   margin: 0 0 var(--space-1);
+  font-family: var(--font-display);
   font-size: var(--text-2xl);
   font-weight: 700;
 }
@@ -39,6 +61,7 @@
   margin: 0;
   color: var(--color-text-secondary);
   font-size: var(--text-sm);
+  line-height: var(--leading-normal);
 }
 
 .detailsGrid {
@@ -64,17 +87,20 @@
 .detailItem dd {
   margin: 0;
   font-size: var(--text-sm);
-  font-weight: 600;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
 }
 
 .mono {
-  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.01em;
 }
 
 .actions {
   display: flex;
   flex-wrap: wrap;
   gap: var(--space-3);
+  padding-top: var(--space-2);
 }
 
 .primaryLink,
@@ -82,20 +108,27 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  padding: 0.65rem 1.25rem;
+  min-height: 2.5rem;
+  padding: 0.6rem 1.25rem;
   border-radius: var(--radius-md);
   font-size: var(--text-sm);
   font-weight: 600;
   text-decoration: none;
+  transition:
+    background-color var(--duration-fast) var(--ease-out),
+    border-color var(--duration-fast) var(--ease-out),
+    box-shadow var(--duration-fast) var(--ease-out);
 }
 
 .primaryLink {
   background-color: var(--color-brand);
   color: var(--color-brand-text);
+  box-shadow: var(--shadow-sm);
 }
 
 .primaryLink:hover {
   background-color: var(--color-brand-hover);
+  box-shadow: var(--shadow-md);
 }
 
 .secondaryLink {
@@ -105,4 +138,18 @@
 
 .secondaryLink:hover {
   background-color: var(--color-surface-subtle);
+  border-color: var(--color-brand);
+}
+
+@media (max-width: 600px) {
+  .card {
+    padding: var(--space-5);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .primaryLink,
+  .secondaryLink {
+    transition: none;
+  }
 }

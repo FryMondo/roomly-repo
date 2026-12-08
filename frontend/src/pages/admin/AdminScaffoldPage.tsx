@@ -45,14 +45,16 @@ export function AdminScaffoldPage({ pageKey }: { pageKey: AdminPageKey }) {
                   </p>
                   <p className={styles.managerHotels}>
                     <Building2
-                      size={13}
+                      size={14}
                       aria-hidden="true"
-                      style={{ display: 'inline', verticalAlign: 'text-bottom', marginRight: 4 }}
+                      className={styles.managerHotelIcon}
                     />
-                    {interpolate(t.cabinets.admin.managers.hotelsCount, {
-                      count: manager.hotelIds.length,
-                    })}
-                    {assignedHotels.length > 0 ? ` — ${assignedHotels.join(', ')}` : ''}
+                    <span>
+                      {interpolate(t.cabinets.admin.managers.hotelsCount, {
+                        count: manager.hotelIds.length,
+                      })}
+                      {assignedHotels.length > 0 ? ` — ${assignedHotels.join(', ')}` : ''}
+                    </span>
                   </p>
                 </div>
 

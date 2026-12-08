@@ -276,6 +276,7 @@ export function HotelsCatalogPage() {
           >
             <SlidersHorizontal size={16} aria-hidden="true" />
             <span>{t.catalog.filtersTitle}</span>
+            {hasAnyFilters ? <span className={styles.activeFilterDot} aria-hidden="true" /> : null}
           </button>
         </form>
       </header>
@@ -287,11 +288,21 @@ export function HotelsCatalogPage() {
         >
           <div className={styles.filtersHeader}>
             <h2 className={styles.filtersTitle}>{t.catalog.filtersTitle}</h2>
-            {hasAnyFilters ? (
-              <button type="button" className={styles.resetLink} onClick={handleResetAll}>
-                {t.catalog.resetFilters}
+            <div className={styles.filtersHeaderActions}>
+              {hasAnyFilters ? (
+                <button type="button" className={styles.resetLink} onClick={handleResetAll}>
+                  {t.catalog.resetFilters}
+                </button>
+              ) : null}
+              <button
+                type="button"
+                className={styles.mobileFiltersClose}
+                onClick={() => setMobileFiltersOpen(false)}
+                aria-label={t.common.actions.close}
+              >
+                <X size={16} aria-hidden="true" />
               </button>
-            ) : null}
+            </div>
           </div>
 
           <p className={styles.filtersHint}>{t.catalog.filtersRuleHint}</p>
