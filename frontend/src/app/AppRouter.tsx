@@ -1,7 +1,6 @@
 import { Navigate, Route, Routes } from 'react-router-dom';
 import { CabinetLayout } from '@/layouts/CabinetLayout';
 import { PublicLayout } from '@/layouts/PublicLayout';
-import { uk } from '@/i18n';
 import { AdminScaffoldPage } from '@/pages/admin/AdminScaffoldPage';
 import { LoginPage } from '@/pages/auth/LoginPage';
 import { RegisterPage } from '@/pages/auth/RegisterPage';
@@ -20,6 +19,28 @@ import { NotFoundPage } from '@/pages/system/NotFoundPage';
 import { ServiceUnavailablePage } from '@/pages/system/ServiceUnavailablePage';
 import { ProtectedRoute } from './ProtectedRoute';
 import { ROUTES } from './routes';
+
+function renderManagerSubRoutes() {
+  return (
+    <>
+      <Route index element={<Navigate to="dashboard" replace />} />
+      <Route path="dashboard" element={<ManagerScaffoldPage pageKey="dashboard" />} />
+      <Route path="hotels" element={<ManagerScaffoldPage pageKey="hotels" />} />
+      <Route path="hotels/new" element={<ManagerScaffoldPage pageKey="createHotel" />} />
+      <Route path="hotels/:hotelId" element={<ManagerScaffoldPage pageKey="hotelDetails" />} />
+      <Route path="hotels/:hotelId/edit" element={<ManagerScaffoldPage pageKey="editHotel" />} />
+      <Route path="hotels/:hotelId/rooms" element={<ManagerScaffoldPage pageKey="rooms" />} />
+      <Route path="hotels/:hotelId/rooms/new" element={<ManagerScaffoldPage pageKey="createRoom" />} />
+      <Route
+        path="hotels/:hotelId/rooms/:roomId/edit"
+        element={<ManagerScaffoldPage pageKey="editRoom" />}
+      />
+      <Route path="bookings" element={<ManagerScaffoldPage pageKey="bookings" />} />
+      <Route path="bookings/:bookingId" element={<ManagerScaffoldPage pageKey="bookingDetails" />} />
+      <Route path="guests" element={<ManagerScaffoldPage pageKey="guests" />} />
+    </>
+  );
+}
 
 export function AppRouter() {
   return (
@@ -78,51 +99,18 @@ export function AppRouter() {
           </ProtectedRoute>
         }
       >
-        <Route index element={<Navigate to={ROUTES.managerDashboard} replace />} />
-        <Route
-          path="dashboard"
-          element={<ManagerScaffoldPage title={uk.cabinets.manager.nav.dashboard} />}
-        />
-        <Route
-          path="hotels"
-          element={<ManagerScaffoldPage title={uk.cabinets.manager.nav.hotels} />}
-        />
-        <Route
-          path="hotels/new"
-          element={<ManagerScaffoldPage title={uk.cabinets.manager.nav.createHotel} />}
-        />
-        <Route
-          path="hotels/:hotelId"
-          element={<ManagerScaffoldPage title="Деталі готелю (Менеджер)" />}
-        />
-        <Route
-          path="hotels/:hotelId/edit"
-          element={<ManagerScaffoldPage title="Редагування готелю" />}
-        />
-        <Route
-          path="hotels/:hotelId/rooms"
-          element={<ManagerScaffoldPage title="Керування номерами готелю" />}
-        />
-        <Route
-          path="hotels/:hotelId/rooms/new"
-          element={<ManagerScaffoldPage title="Створення номера" />}
-        />
-        <Route
-          path="hotels/:hotelId/rooms/:roomId/edit"
-          element={<ManagerScaffoldPage title="Редагування номера" />}
-        />
-        <Route
-          path="bookings"
-          element={<ManagerScaffoldPage title={uk.cabinets.manager.nav.bookings} />}
-        />
-        <Route
-          path="bookings/:bookingId"
-          element={<ManagerScaffoldPage title="Деталі бронювання (Менеджер)" />}
-        />
-        <Route
-          path="guests"
-          element={<ManagerScaffoldPage title={uk.cabinets.manager.nav.guests} />}
-        />
+        {renderManagerSubRoutes()}
+      </Route>
+
+      <Route
+        path={ROUTES.adminManagerCabinet}
+        element={
+          <ProtectedRoute requiredRole="ADMIN">
+            <CabinetLayout section="manager" adminManagerContext />
+          </ProtectedRoute>
+        }
+      >
+        {renderManagerSubRoutes()}
       </Route>
 
       <Route
@@ -134,46 +122,19 @@ export function AppRouter() {
         }
       >
         <Route index element={<Navigate to={ROUTES.adminDashboard} replace />} />
-        <Route
-          path="dashboard"
-          element={<AdminScaffoldPage title={uk.cabinets.admin.nav.dashboard} />}
-        />
-        <Route
-          path="hotels"
-          element={<AdminScaffoldPage title={uk.cabinets.admin.nav.hotels} />}
-        />
-        <Route
-          path="hotels/:hotelId"
-          element={<AdminScaffoldPage title="Деталі готелю (Адмін)" />}
-        />
-        <Route
-          path="users"
-          element={<AdminScaffoldPage title={uk.cabinets.admin.nav.users} />}
-        />
-        <Route
-          path="users/:userId"
-          element={<AdminScaffoldPage title="Профіль користувача (Адмін)" />}
-        />
-        <Route
-          path="managers"
-          element={<AdminScaffoldPage title={uk.cabinets.admin.nav.managers} />}
-        />
-        <Route
-          path="roles"
-          element={<AdminScaffoldPage title={uk.cabinets.admin.nav.roles} />}
-        />
-        <Route
-          path="moderation"
-          element={<AdminScaffoldPage title={uk.cabinets.admin.nav.moderation} />}
-        />
+        <Route path="dashboard" element={<AdminScaffoldPage pageKey="dashboard" />} />
+        <Route path="hotels" element={<AdminScaffoldPage pageKey="hotels" />} />
+        <Route path="hotels/:hotelId" element={<AdminScaffoldPage pageKey="hotelDetails" />} />
+        <Route path="users" element={<AdminScaffoldPage pageKey="users" />} />
+        <Route path="users/:userId" element={<AdminScaffoldPage pageKey="userDetails" />} />
+        <Route path="managers" element={<AdminScaffoldPage pageKey="managers" />} />
+        <Route path="roles" element={<AdminScaffoldPage pageKey="roles" />} />
+        <Route path="moderation" element={<AdminScaffoldPage pageKey="moderation" />} />
         <Route
           path="moderation/:requestId"
-          element={<AdminScaffoldPage title="Деталі заявки на модерацію" />}
+          element={<AdminScaffoldPage pageKey="moderationDetails" />}
         />
-        <Route
-          path="bookings"
-          element={<AdminScaffoldPage title={uk.cabinets.admin.nav.bookings} />}
-        />
+        <Route path="bookings" element={<AdminScaffoldPage pageKey="bookings" />} />
       </Route>
     </Routes>
   );

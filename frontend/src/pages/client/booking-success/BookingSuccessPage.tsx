@@ -7,16 +7,18 @@ import { ErrorState } from '@/components/states/ErrorState';
 import { LoadingState } from '@/components/states/LoadingState';
 import { Badge } from '@/components/ui/Badge';
 import { useDevSettings } from '@/context/DevSettingsContext';
-import { interpolate, uk } from '@/i18n';
+import { useLocale } from '@/context/LocaleContext';
+import { interpolate } from '@/i18n';
 import { getServices } from '@/services';
 import type { Booking } from '@/types';
-import { formatNumberUk, formatRoomTitle } from '@/utils/formatters';
+import { formatNumber, formatRoomTitle } from '@/utils/formatters';
 import { formatDateUk } from '@/utils/stayDates';
 import styles from './BookingSuccessPage.module.css';
 
 export function BookingSuccessPage() {
   const { bookingId = '' } = useParams<{ bookingId: string }>();
   const { settings } = useDevSettings();
+  const { locale, t } = useLocale();
 
   const [booking, setBooking] = useState<Booking | null>(null);
   const [isLoading, setIsLoading] = useState(true);
@@ -55,7 +57,7 @@ export function BookingSuccessPage() {
     return () => {
       cancelled = true;
     };
-  }, [bookingId, settings.dataSource, settings.delayMs, settings.scenario, reloadKey]);
+  }, [bookingId, settings.dataSource, settings.delayMs, settings.scenario, settings.demoRole, reloadKey]);
 
   if (isLoading) {
     return <LoadingState />;
@@ -64,11 +66,11 @@ export function BookingSuccessPage() {
   if (notFound) {
     return (
       <EmptyState
-        title={uk.booking.success.notFoundTitle}
-        description={uk.booking.success.notFoundDescription}
+        title={t.booking.success.notFoundTitle}
+        description={t.booking.success.notFoundDescription}
         action={
           <Link to="/hotels" className={styles.primaryLink}>
-            {uk.booking.success.toCatalog}
+            {t.booking.success.toCatalog}
           </Link>
         }
       />
@@ -78,7 +80,7 @@ export function BookingSuccessPage() {
   if (errorMessage || !booking) {
     return (
       <ErrorState
-        message={errorMessage ?? uk.errors.http.unknown}
+        message={errorMessage ?? t.errors.http.unknown}
         onRetry={() => setReloadKey((prev) => prev + 1)}
       />
     );
@@ -93,10 +95,10 @@ export function BookingSuccessPage() {
 
   const subtitle =
     booking.status === 'confirmed'
-      ? uk.booking.success.confirmedSubtitle
+      ? t.booking.success.confirmedSubtitle
       : booking.status === 'cancelled'
-        ? uk.booking.success.cancelledSubtitle
-        : uk.booking.success.pendingSubtitle;
+        ? t.booking.success.cancelledSubtitle
+        : t.booking.success.pendingSubtitle;
 
   return (
     <section className={styles.card}>
@@ -111,58 +113,58 @@ export function BookingSuccessPage() {
           )}
         </span>
         <div>
-          <h1 className={styles.title}>{uk.booking.success.title}</h1>
+          <h1 className={styles.title}>{t.booking.success.title}</h1>
           <p className={styles.subtitle}>{subtitle}</p>
         </div>
       </div>
 
       <dl className={styles.detailsGrid}>
         <div className={styles.detailItem}>
-          <dt>{uk.booking.success.bookingCodeLabel}</dt>
+          <dt>{t.booking.success.bookingCodeLabel}</dt>
           <dd className={styles.mono}>{booking.code}</dd>
         </div>
 
         <div className={styles.detailItem}>
-          <dt>{uk.booking.success.statusLabel}</dt>
+          <dt>{t.booking.success.statusLabel}</dt>
           <dd>
-            <Badge tone={statusTone}>{uk.booking.statuses[booking.status]}</Badge>
+            <Badge tone={statusTone}>{t.booking.statuses[booking.status]}</Badge>
           </dd>
         </div>
 
         <div className={styles.detailItem}>
-          <dt>{uk.booking.success.hotelLabel}</dt>
+          <dt>{t.booking.success.hotelLabel}</dt>
           <dd>{booking.hotelName || `#${booking.hotelId}`}</dd>
         </div>
 
         <div className={styles.detailItem}>
-          <dt>{uk.booking.success.roomLabel}</dt>
-          <dd>{formatRoomTitle(booking.roomType, booking.roomNumber)}</dd>
+          <dt>{t.booking.success.roomLabel}</dt>
+          <dd>{formatRoomTitle(booking.roomType, booking.roomNumber, locale)}</dd>
         </div>
 
         <div className={styles.detailItem}>
-          <dt>{uk.booking.success.datesLabel}</dt>
+          <dt>{t.booking.success.datesLabel}</dt>
           <dd>
             {formatDateUk(booking.checkIn)} – {formatDateUk(booking.checkOut)}
           </dd>
         </div>
 
         <div className={styles.detailItem}>
-          <dt>{uk.booking.success.nightsLabel}</dt>
+          <dt>{t.booking.success.nightsLabel}</dt>
           <dd>
-            {interpolate(uk.booking.success.nightsCount, { count: booking.nights })}
+            {interpolate(t.booking.success.nightsCount, { count: booking.nights })}
           </dd>
         </div>
 
         <div className={styles.detailItem}>
-          <dt>{uk.booking.success.guestsLabel}</dt>
+          <dt>{t.booking.success.guestsLabel}</dt>
           <dd>{booking.guests}</dd>
         </div>
 
         <div className={styles.detailItem}>
-          <dt>{uk.booking.success.totalLabel}</dt>
+          <dt>{t.booking.success.totalLabel}</dt>
           <dd>
             {booking.totalPrice > 0
-              ? `${formatNumberUk(booking.totalPrice)} ${uk.common.currency.uah}`
+              ? `${formatNumber(booking.totalPrice, locale)} ${t.common.currency.uah}`
               : '—'}
           </dd>
         </div>
@@ -170,10 +172,10 @@ export function BookingSuccessPage() {
 
       <div className={styles.actions}>
         <Link to="/hotels" className={styles.primaryLink}>
-          {uk.booking.success.toCatalog}
+          {t.booking.success.toCatalog}
         </Link>
         <Link to="/client/bookings" className={styles.secondaryLink}>
-          {uk.booking.success.toMyBookings}
+          {t.booking.success.toMyBookings}
         </Link>
       </div>
     </section>

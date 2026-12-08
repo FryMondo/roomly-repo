@@ -1,7 +1,7 @@
 import { ApiError } from '@/api/apiError';
 import { MOCK_HOTELS } from '@/data/mockHotels';
 import { MOCK_ROOMS } from '@/data/mockRooms';
-import { interpolate, uk } from '@/i18n';
+import { getDictionary, interpolate } from '@/i18n';
 import type { BookingRepository } from '@/services/contracts';
 import { getDevSettings } from '@/services/devSettingsStore';
 import type { Booking, CreateBookingInput } from '@/types';
@@ -11,6 +11,7 @@ import {
   getTodayInTimezone,
   isValidIsoDate,
 } from '@/utils/stayDates';
+import { getMockUserIdForRole } from './authMockRepository';
 import { applyMockRuntime } from './runtime';
 import { sessionBookingsStore } from './sessionBookingsStore';
 
@@ -20,9 +21,18 @@ function createBookingId(): string {
   return `bk-${timestamp}-${randomSuffix.toLowerCase()}`;
 }
 
+function getCurrentMockActor() {
+  const { demoRole } = getDevSettings();
+  return {
+    demoRole,
+    userId: getMockUserIdForRole(demoRole),
+  };
+}
+
 export const bookingMockRepository: BookingRepository = {
   async create(input: CreateBookingInput): Promise<Booking> {
     await applyMockRuntime({ kind: 'write' });
+    const dict = getDictionary();
 
     const hotel = MOCK_HOTELS.find((item) => item.id === input.hotelId);
     const room = MOCK_ROOMS.find(
@@ -35,7 +45,7 @@ export const bookingMockRepository: BookingRepository = {
 
     if (room.operationalStatus === 'maintenance') {
       throw ApiError.fromStatus(409, {
-        userMessage: uk.rooms.maintenanceNotice,
+        userMessage: dict.rooms.maintenanceNotice,
       });
     }
 
@@ -51,12 +61,13 @@ export const bookingMockRepository: BookingRepository = {
 
     if (input.guests < 1 || input.guests > room.capacity) {
       throw ApiError.fromStatus(400, {
-        userMessage: interpolate(uk.booking.validation.guestsMax, {
+        userMessage: interpolate(dict.booking.validation.guestsMax, {
           capacity: room.capacity,
         }),
       });
     }
 
+    // Availability periods are shared across all users regardless of actor isolation.
     const combinedPeriods = [
       ...room.bookedPeriods,
       ...sessionBookingsStore.getBookedPeriodsForRoom(room.id),
@@ -74,9 +85,7 @@ export const bookingMockRepository: BookingRepository = {
     const nights = countNights(input.checkIn, input.checkOut);
     const id = createBookingId();
     const code = `RML-${id.slice(3).toUpperCase()}`;
-    const { demoRole } = getDevSettings();
-    const userId =
-      demoRole === 'GUEST' ? 'demo-guest' : `demo-${demoRole.toLowerCase()}`;
+    const { userId } = getCurrentMockActor();
 
     const booking: Booking = {
       id,
@@ -108,6 +117,10 @@ export const bookingMockRepository: BookingRepository = {
     if (!booking) {
       throw ApiError.fromStatus(404);
     }
+    const { demoRole, userId } = getCurrentMockActor();
+    if (demoRole !== 'ADMIN' && booking.userId !== userId) {
+      throw ApiError.fromStatus(403);
+    }
     return booking;
   },
 
@@ -116,11 +129,20 @@ export const bookingMockRepository: BookingRepository = {
     if (forceEmpty) {
       return [];
     }
-    return sessionBookingsStore.list();
+    const { userId } = getCurrentMockActor();
+    return sessionBookingsStore.list().filter((item) => item.userId === userId);
   },
 
   async cancel(bookingId: string): Promise<Booking> {
     await applyMockRuntime({ kind: 'write' });
+    const existing = sessionBookingsStore.getById(bookingId);
+    if (!existing) {
+      throw ApiError.fromStatus(404);
+    }
+    const { demoRole, userId } = getCurrentMockActor();
+    if (demoRole !== 'ADMIN' && existing.userId !== userId) {
+      throw ApiError.fromStatus(403);
+    }
     const updated = sessionBookingsStore.updateStatus(bookingId, 'cancelled');
     if (!updated) {
       throw ApiError.fromStatus(404);

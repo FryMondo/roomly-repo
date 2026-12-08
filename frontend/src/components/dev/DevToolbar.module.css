@@ -97,6 +97,17 @@
   font-size: var(--text-xs);
 }
 
+.readOnlyValue {
+  width: 100%;
+  padding: 0.375rem 0.5rem;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-sm);
+  background-color: var(--color-surface-subtle);
+  color: var(--color-text);
+  font-size: var(--text-xs);
+  font-weight: 600;
+}
+
 .actionsRow {
   display: flex;
   align-items: flex-end;

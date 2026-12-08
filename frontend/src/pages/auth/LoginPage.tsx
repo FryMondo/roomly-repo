@@ -1,5 +1,5 @@
 import { zodResolver } from '@hookform/resolvers/zod';
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { z } from 'zod';
@@ -7,22 +7,30 @@ import { getUserErrorMessage } from '@/api/apiError';
 import { Button } from '@/components/ui/Button';
 import { useAuth } from '@/context/AuthContext';
 import { useDevSettings } from '@/context/DevSettingsContext';
-import { uk } from '@/i18n';
+import { useLocale } from '@/context/LocaleContext';
 import styles from './AuthPage.module.css';
 
-const loginSchema = z.object({
-  email: z.string().trim().email(uk.cabinets.auth.emailInvalid),
-  password: z.string().min(8, uk.cabinets.auth.passwordMin),
-});
-
-type LoginFormValues = z.infer<typeof loginSchema>;
+interface LoginFormValues {
+  email: string;
+  password: string;
+}
 
 export function LoginPage() {
   const { signIn } = useAuth();
   const { settings } = useDevSettings();
+  const { t } = useLocale();
   const [searchParams] = useSearchParams();
   const navigate = useNavigate();
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
+
+  const loginSchema = useMemo(
+    () =>
+      z.object({
+        email: z.string().trim().email(t.cabinets.auth.emailInvalid),
+        password: z.string().min(8, t.cabinets.auth.passwordMin),
+      }),
+    [t],
+  );
 
   const rawReturnTo = searchParams.get('returnTo');
   const returnTo = rawReturnTo && rawReturnTo.startsWith('/') ? rawReturnTo : '/hotels';
@@ -52,11 +60,11 @@ export function LoginPage() {
 
   return (
     <section className={styles.card}>
-      <h1 className={styles.title}>{uk.cabinets.auth.loginTitle}</h1>
-      <p className={styles.subtitle}>{uk.cabinets.auth.loginSubtitle}</p>
+      <h1 className={styles.title}>{t.cabinets.auth.loginTitle}</h1>
+      <p className={styles.subtitle}>{t.cabinets.auth.loginSubtitle}</p>
 
       {settings.dataSource === 'mock' ? (
-        <p className={styles.demoNotice}>{uk.cabinets.auth.demoNotice}</p>
+        <p className={styles.demoNotice}>{t.cabinets.auth.demoNotice}</p>
       ) : null}
 
       {errorMessage ? (
@@ -67,7 +75,7 @@ export function LoginPage() {
 
       <form className={styles.form} onSubmit={handleSubmit(onSubmit)} noValidate>
         <label className={styles.field}>
-          <span>{uk.cabinets.auth.emailLabel}</span>
+          <span>{t.cabinets.auth.emailLabel}</span>
           <input
             type="email"
             autoComplete="email"
@@ -81,7 +89,7 @@ export function LoginPage() {
         </label>
 
         <label className={styles.field}>
-          <span>{uk.cabinets.auth.passwordLabel}</span>
+          <span>{t.cabinets.auth.passwordLabel}</span>
           <input
             type="password"
             autoComplete="current-password"
@@ -95,13 +103,13 @@ export function LoginPage() {
         </label>
 
         <Button type="submit" variant="primary" size="lg" fullWidth disabled={isSubmitting}>
-          {uk.cabinets.auth.signInButton}
+          {t.cabinets.auth.signInButton}
         </Button>
       </form>
 
       <p className={styles.footerText}>
-        {uk.cabinets.auth.noAccount}{' '}
-        <Link to="/register">{uk.common.nav.signUp}</Link>
+        {t.cabinets.auth.noAccount}{' '}
+        <Link to="/register">{t.common.nav.signUp}</Link>
       </p>
     </section>
   );

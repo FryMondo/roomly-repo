@@ -17,10 +17,16 @@ import { LoadingState } from '@/components/states/LoadingState';
 import { Badge } from '@/components/ui/Badge';
 import { Button } from '@/components/ui/Button';
 import { useDevSettings } from '@/context/DevSettingsContext';
-import { interpolate, uk } from '@/i18n';
+import { useLocale } from '@/context/LocaleContext';
+import { interpolate } from '@/i18n';
 import { getServices } from '@/services';
 import type { Hotel, Room } from '@/types';
-import { formatNumberUk, formatPricePerNight, formatRoomTitle } from '@/utils/formatters';
+import {
+  formatGuestOptionLabel,
+  formatNumber,
+  formatPricePerNight,
+  formatRoomTitle,
+} from '@/utils/formatters';
 import {
   countNights,
   formatBookedPeriodUk,
@@ -37,6 +43,7 @@ export function BookingPage() {
   }>();
   const navigate = useNavigate();
   const { settings } = useDevSettings();
+  const { locale, t } = useLocale();
 
   const [hotel, setHotel] = useState<Hotel | null>(null);
   const [room, setRoom] = useState<Room | null>(null);
@@ -89,13 +96,14 @@ export function BookingPage() {
 
   const schema = useMemo(() => {
     if (!room) return null;
-    return createBookingFormSchema(room, todayIso);
-  }, [room, todayIso]);
+    return createBookingFormSchema(room, todayIso, locale);
+  }, [room, todayIso, locale]);
 
   const {
     register,
     handleSubmit,
     watch,
+    setValue,
     formState: { errors, isSubmitting },
   } = useForm<BookingFormValues>({
     resolver: schema ? zodResolver(schema) : undefined,
@@ -110,6 +118,18 @@ export function BookingPage() {
 
   const checkInValue = watch('checkIn');
   const checkOutValue = watch('checkOut');
+  const guestsValue = watch('guests');
+
+  useEffect(() => {
+    if (room && (!Number.isFinite(guestsValue) || guestsValue < 1 || guestsValue > room.capacity)) {
+      setValue('guests', 1);
+    }
+  }, [room, guestsValue, setValue]);
+
+  const guestOptions = useMemo(() => {
+    const maxGuests = Math.max(1, room?.capacity ?? 1);
+    return Array.from({ length: maxGuests }, (_, index) => index + 1);
+  }, [room?.capacity]);
 
   const nights = useMemo(() => {
     const diff = countNights(checkInValue, checkOutValue);
@@ -144,11 +164,11 @@ export function BookingPage() {
   if (notFound) {
     return (
       <EmptyState
-        title={uk.hotel.notFoundTitle}
-        description={uk.hotel.notFoundDescription}
+        title={t.hotel.notFoundTitle}
+        description={t.hotel.notFoundDescription}
         action={
           <Link to="/hotels" className={styles.linkButton}>
-            {uk.common.actions.backToCatalog}
+            {t.common.actions.backToCatalog}
           </Link>
         }
       />
@@ -158,7 +178,7 @@ export function BookingPage() {
   if (loadError || !hotel || !room) {
     return (
       <ErrorState
-        message={loadError ?? uk.errors.http.unknown}
+        message={loadError ?? t.errors.http.unknown}
         onRetry={() => setReloadKey((prev) => prev + 1)}
       />
     );
@@ -174,14 +194,14 @@ export function BookingPage() {
       <div className={styles.topNav}>
         <Link to={`/hotels/${hotel.id}/rooms`} className={styles.backLink}>
           <ArrowLeft size={16} aria-hidden="true" />
-          <span>{uk.booking.backToRooms}</span>
+          <span>{t.booking.backToRooms}</span>
         </Link>
       </div>
 
-      <h1 className={styles.title}>{uk.booking.title}</h1>
+      <h1 className={styles.title}>{t.booking.title}</h1>
 
       {settings.dataSource === 'mock' ? (
-        <p className={styles.mockBanner}>{uk.booking.mockGuestNotice}</p>
+        <p className={styles.mockBanner}>{t.booking.mockGuestNotice}</p>
       ) : null}
 
       <div className={styles.grid}>
@@ -190,8 +210,8 @@ export function BookingPage() {
             <div className={styles.warningAlert} role="alert">
               <Wrench size={18} aria-hidden="true" />
               <div>
-                <strong>{uk.booking.maintenanceWarningTitle}</strong>
-                <p>{uk.booking.maintenanceWarningText}</p>
+                <strong>{t.booking.maintenanceWarningTitle}</strong>
+                <p>{t.booking.maintenanceWarningText}</p>
               </div>
             </div>
           ) : null}
@@ -202,12 +222,12 @@ export function BookingPage() {
               <div>
                 <strong>
                   {submitError.isConflict
-                    ? uk.booking.conflictTitle
-                    : uk.common.states.errorTitle}
+                    ? t.booking.conflictTitle
+                    : t.common.states.errorTitle}
                 </strong>
                 <p>{submitError.message}</p>
                 {submitError.isConflict ? (
-                  <p className={styles.conflictHint}>{uk.booking.conflictHint}</p>
+                  <p className={styles.conflictHint}>{t.booking.conflictHint}</p>
                 ) : null}
               </div>
             </div>
@@ -220,7 +240,7 @@ export function BookingPage() {
           >
             <div className={styles.datesGrid}>
               <label className={styles.field}>
-                <span className={styles.label}>{uk.booking.form.checkInLabel}</span>
+                <span className={styles.label}>{t.booking.form.checkInLabel}</span>
                 <input
                   type="date"
                   min={todayIso}
@@ -235,7 +255,7 @@ export function BookingPage() {
               </label>
 
               <label className={styles.field}>
-                <span className={styles.label}>{uk.booking.form.checkOutLabel}</span>
+                <span className={styles.label}>{t.booking.form.checkOutLabel}</span>
                 <input
                   type="date"
                   min={checkInValue || todayIso}
@@ -251,18 +271,21 @@ export function BookingPage() {
             </div>
 
             <label className={styles.field}>
-              <span className={styles.label}>{uk.booking.form.guestsLabel}</span>
-              <input
-                type="number"
-                min={1}
-                max={room.capacity}
+              <span className={styles.label}>{t.booking.form.guestsLabel}</span>
+              <select
                 className={styles.input}
                 aria-invalid={Boolean(errors.guests)}
                 disabled={isMaintenance || isSubmitting}
-                {...register('guests')}
-              />
+                {...register('guests', { valueAsNumber: true })}
+              >
+                {guestOptions.map((count) => (
+                  <option key={count} value={count}>
+                    {formatGuestOptionLabel(count, locale)}
+                  </option>
+                ))}
+              </select>
               <span className={styles.hint}>
-                {interpolate(uk.booking.form.guestsHint, { capacity: room.capacity })}
+                {interpolate(t.booking.form.guestsHint, { capacity: room.capacity })}
               </span>
               {errors.guests ? (
                 <span className={styles.fieldError}>{errors.guests.message}</span>
@@ -271,24 +294,24 @@ export function BookingPage() {
 
             <div className={styles.calculationBox}>
               <div className={styles.calcRow}>
-                <span>{uk.booking.summary.pricePerNight}</span>
-                <strong>{formatPricePerNight(room.pricePerNight)}</strong>
+                <span>{t.booking.summary.pricePerNight}</span>
+                <strong>{formatPricePerNight(room.pricePerNight, locale)}</strong>
               </div>
               <div className={styles.calcRow}>
-                <span>{uk.booking.summary.nightsLabel}</span>
+                <span>{t.booking.summary.nightsLabel}</span>
                 <strong>
-                  {nights > 0 ? nights : uk.booking.summary.nightsEmpty}
+                  {nights > 0 ? nights : t.booking.summary.nightsEmpty}
                 </strong>
               </div>
               <div className={`${styles.calcRow} ${styles.calcTotal}`}>
-                <span>{uk.booking.summary.estimatedTotal}</span>
+                <span>{t.booking.summary.estimatedTotal}</span>
                 <strong>
                   {nights > 0
-                    ? `${formatNumberUk(estimatedTotal)} ${uk.common.currency.uah}`
+                    ? `${formatNumber(estimatedTotal, locale)} ${t.common.currency.uah}`
                     : '—'}
                 </strong>
               </div>
-              <p className={styles.calcHint}>{uk.booking.summary.totalHint}</p>
+              <p className={styles.calcHint}>{t.booking.summary.totalHint}</p>
             </div>
 
             <Button
@@ -299,14 +322,14 @@ export function BookingPage() {
               disabled={isMaintenance || isSubmitting}
             >
               {isSubmitting
-                ? uk.booking.form.submittingButton
-                : uk.booking.form.submitButton}
+                ? t.booking.form.submittingButton
+                : t.booking.form.submitButton}
             </Button>
           </form>
         </section>
 
-        <aside className={styles.summaryCard} aria-label={uk.booking.roomSummaryTitle}>
-          <h2 className={styles.summaryHeading}>{uk.booking.roomSummaryTitle}</h2>
+        <aside className={styles.summaryCard} aria-label={t.booking.roomSummaryTitle}>
+          <h2 className={styles.summaryHeading}>{t.booking.roomSummaryTitle}</h2>
 
           <div className={styles.roomPhotoWrap}>
             {cover ? (
@@ -314,7 +337,7 @@ export function BookingPage() {
             ) : (
               <div className={styles.roomPlaceholder}>
                 <ImageOff size={24} aria-hidden="true" />
-                <span>{uk.rooms.noPhoto}</span>
+                <span>{t.rooms.noPhoto}</span>
               </div>
             )}
           </div>
@@ -322,14 +345,14 @@ export function BookingPage() {
           <div className={styles.roomMeta}>
             <p className={styles.hotelName}>{hotel.name}</p>
             <h3 className={styles.roomTitle}>
-              {formatRoomTitle(room.roomType, room.roomNumber)}
+              {formatRoomTitle(room.roomType, room.roomNumber, locale)}
             </h3>
             <div className={styles.badges}>
               <Badge tone="neutral">
                 <Users size={13} aria-hidden="true" />
-                {interpolate(uk.rooms.capacityLabel, { count: room.capacity })}
+                {interpolate(t.rooms.capacityLabel, { count: room.capacity })}
               </Badge>
-              <Badge tone="brand">{formatPricePerNight(room.pricePerNight)}</Badge>
+              <Badge tone="brand">{formatPricePerNight(room.pricePerNight, locale)}</Badge>
             </div>
           </div>
 
@@ -337,12 +360,12 @@ export function BookingPage() {
             <div className={styles.bookedPeriodsBox}>
               <div className={styles.bookedTitleRow}>
                 <CalendarClock size={16} aria-hidden="true" />
-                <strong>{uk.booking.bookedPeriodsTitle}</strong>
+                <strong>{t.booking.bookedPeriodsTitle}</strong>
               </div>
               <p className={styles.bookedList}>
                 {activeBookedPeriods.map(formatBookedPeriodUk).join(', ')}
               </p>
-              <p className={styles.bookedHint}>{uk.booking.bookedPeriodsHint}</p>
+              <p className={styles.bookedHint}>{t.booking.bookedPeriodsHint}</p>
             </div>
           ) : null}
         </aside>

@@ -7,15 +7,16 @@ import { LoadingState } from '@/components/states/LoadingState';
 import { Badge } from '@/components/ui/Badge';
 import { Button } from '@/components/ui/Button';
 import { useDevSettings } from '@/context/DevSettingsContext';
-import { uk } from '@/i18n';
+import { useLocale } from '@/context/LocaleContext';
 import { getServices } from '@/services';
 import type { Booking } from '@/types';
-import { formatNumberUk, formatRoomTitle } from '@/utils/formatters';
+import { formatNumber, formatRoomTitle } from '@/utils/formatters';
 import { formatDateUk } from '@/utils/stayDates';
 import styles from '../ClientPages.module.css';
 
 export function ClientBookingsPage() {
   const { settings } = useDevSettings();
+  const { locale, t } = useLocale();
   const [bookings, setBookings] = useState<Booking[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
@@ -48,7 +49,7 @@ export function ClientBookingsPage() {
     return () => {
       cancelled = true;
     };
-  }, [settings.dataSource, settings.delayMs, settings.scenario, reloadKey]);
+  }, [settings.dataSource, settings.delayMs, settings.scenario, settings.demoRole, reloadKey]);
 
   const handleCancel = async (bookingId: string) => {
     setBusyId(bookingId);
@@ -79,15 +80,15 @@ export function ClientBookingsPage() {
 
   return (
     <div className={styles.panel}>
-      <h1 className={styles.title}>{uk.cabinets.client.bookingsTitle}</h1>
+      <h1 className={styles.title}>{t.cabinets.client.bookingsTitle}</h1>
 
       {bookings.length === 0 ? (
         <EmptyState
-          title={uk.cabinets.client.bookingsEmptyTitle}
-          description={uk.cabinets.client.bookingsEmptyDescription}
+          title={t.cabinets.client.bookingsEmptyTitle}
+          description={t.cabinets.client.bookingsEmptyDescription}
           action={
             <Link to="/hotels" className={styles.primaryLink}>
-              {uk.common.actions.backToCatalog}
+              {t.common.actions.backToCatalog}
             </Link>
           }
         />
@@ -106,16 +107,16 @@ export function ClientBookingsPage() {
                 <div className={styles.bookingMeta}>
                   <div className={styles.bookingTitleRow}>
                     <strong>{booking.hotelName || `#${booking.hotelId}`}</strong>
-                    <Badge tone={tone}>{uk.booking.statuses[booking.status]}</Badge>
+                    <Badge tone={tone}>{t.booking.statuses[booking.status]}</Badge>
                   </div>
                   <p className={styles.bookingSub}>
-                    {formatRoomTitle(booking.roomType, booking.roomNumber)} ·{' '}
+                    {formatRoomTitle(booking.roomType, booking.roomNumber, locale)} ·{' '}
                     {formatDateUk(booking.checkIn)} – {formatDateUk(booking.checkOut)}
                   </p>
                   <p className={styles.bookingCode}>
                     {booking.code} ·{' '}
                     {booking.totalPrice > 0
-                      ? `${formatNumberUk(booking.totalPrice)} ${uk.common.currency.uah}`
+                      ? `${formatNumber(booking.totalPrice, locale)} ${t.common.currency.uah}`
                       : '—'}
                   </p>
                 </div>
@@ -125,7 +126,7 @@ export function ClientBookingsPage() {
                     to={`/client/bookings/${booking.id}`}
                     className={styles.secondaryLink}
                   >
-                    {uk.cabinets.client.openDetails}
+                    {t.cabinets.client.openDetails}
                   </Link>
                   {booking.status !== 'cancelled' ? (
                     <Button
@@ -134,7 +135,7 @@ export function ClientBookingsPage() {
                       disabled={busyId === booking.id}
                       onClick={() => void handleCancel(booking.id)}
                     >
-                      {uk.cabinets.client.cancelBooking}
+                      {t.cabinets.client.cancelBooking}
                     </Button>
                   ) : null}
                 </div>

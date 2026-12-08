@@ -4,6 +4,26 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta name="color-scheme" content="light dark" />
+    <script>
+      (function () {
+        try {
+          var stored = window.localStorage.getItem('roomly_theme_v1');
+          var meta = document.querySelector('meta[name="color-scheme"]');
+          if (stored === 'dark' || stored === 'light') {
+            document.documentElement.dataset.theme = stored;
+            if (meta) meta.setAttribute('content', stored);
+          } else {
+            var prefersDark =
+              window.matchMedia &&
+              window.matchMedia('(prefers-color-scheme: dark)').matches;
+            document.documentElement.dataset.theme = prefersDark ? 'dark' : 'light';
+            if (meta) meta.setAttribute('content', 'light dark');
+          }
+        } catch (e) {
+          // Ignore storage errors in restricted environments
+        }
+      })();
+    </script>
     <title>Roomly — Бронювання готелів</title>
     <link
       rel="icon"

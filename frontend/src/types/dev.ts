@@ -11,5 +11,4 @@ export interface DevSettings {
   delayMs: number;
   scenario: MockScenario;
   demoRole: DemoActorRole;
-  theme: ThemeMode;
 }

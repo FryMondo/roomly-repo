@@ -1,7 +1,7 @@
 import { AlertTriangle } from 'lucide-react';
 import type { ReactNode } from 'react';
 import { Button } from '@/components/ui/Button';
-import { uk } from '@/i18n';
+import { useLocale } from '@/context/LocaleContext';
 import styles from './StateView.module.css';
 
 interface ErrorStateProps {
@@ -12,23 +12,26 @@ interface ErrorStateProps {
 }
 
 export function ErrorState({
-  title = uk.common.states.errorTitle,
+  title,
   message,
   onRetry,
   action,
 }: ErrorStateProps) {
+  const { t } = useLocale();
+  const resolvedTitle = title ?? t.common.states.errorTitle;
+
   return (
     <div className={`${styles.box} ${styles.errorBox}`} role="alert">
       <div className={styles.iconWrap} aria-hidden="true">
         <AlertTriangle className={`${styles.icon} ${styles.errorIcon}`} size={32} />
       </div>
-      <h2 className={styles.title}>{title}</h2>
+      <h2 className={styles.title}>{resolvedTitle}</h2>
       <p className={styles.description}>{message}</p>
       {onRetry || action ? (
         <div className={styles.actions}>
           {onRetry ? (
             <Button variant="primary" onClick={onRetry}>
-              {uk.common.actions.retry}
+              {t.common.actions.retry}
             </Button>
           ) : null}
           {action}

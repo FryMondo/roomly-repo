@@ -56,6 +56,15 @@
   font-size: var(--text-sm);
 }
 
+.searchInput::-webkit-search-cancel-button,
+.searchInput::-webkit-search-decoration,
+.searchInput::-webkit-search-results-button,
+.searchInput::-webkit-search-results-decoration {
+  -webkit-appearance: none;
+  appearance: none;
+  display: none;
+}
+
 .clearSearchBtn {
   position: absolute;
   right: var(--space-2);

@@ -1,5 +1,5 @@
 import { ImageOff, MapPin, Search, SlidersHorizontal, Star, X } from 'lucide-react';
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { getUserErrorMessage, isApiError } from '@/api/apiError';
 import { EmptyState } from '@/components/states/EmptyState';
@@ -9,7 +9,8 @@ import { Badge } from '@/components/ui/Badge';
 import { Button } from '@/components/ui/Button';
 import { Pagination } from '@/components/ui/Pagination';
 import { useDevSettings } from '@/context/DevSettingsContext';
-import { interpolate, uk } from '@/i18n';
+import { useLocale } from '@/context/LocaleContext';
+import { interpolate } from '@/i18n';
 import { getServices } from '@/services';
 import {
   KNOWN_ROOM_TYPES,
@@ -24,10 +25,18 @@ import { buildCatalogSearchParams, parseCatalogSearchParams } from '@/utils/vali
 import styles from './HotelsCatalogPage.module.css';
 
 const GUEST_OPTIONS = [1, 2, 3, 4, 5] as const;
+const INPUT_DEBOUNCE_MS = 450;
+
+function parsePriceInput(raw: string): number | undefined {
+  if (raw.trim() === '') return undefined;
+  const parsed = Number(raw);
+  return Number.isFinite(parsed) && parsed >= 0 ? parsed : undefined;
+}
 
 export function HotelsCatalogPage() {
   const [searchParams, setSearchParams] = useSearchParams();
   const { settings } = useDevSettings();
+  const { locale, t } = useLocale();
 
   const queryParams = useMemo(() => parseCatalogSearchParams(searchParams), [searchParams]);
 
@@ -45,23 +54,100 @@ export function HotelsCatalogPage() {
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [reloadKey, setReloadKey] = useState(0);
 
+  const searchDebounceRef = useRef<number | null>(null);
+  const priceDebounceRef = useRef<number | null>(null);
+
+  const clearSearchDebounce = useCallback(() => {
+    if (searchDebounceRef.current !== null) {
+      window.clearTimeout(searchDebounceRef.current);
+      searchDebounceRef.current = null;
+    }
+  }, []);
+
+  const clearPriceDebounce = useCallback(() => {
+    if (priceDebounceRef.current !== null) {
+      window.clearTimeout(priceDebounceRef.current);
+      priceDebounceRef.current = null;
+    }
+  }, []);
+
   useEffect(() => {
-    setSearchInput(queryParams.query ?? '');
-    setMinPriceInput(queryParams.minPrice !== undefined ? String(queryParams.minPrice) : '');
-    setMaxPriceInput(queryParams.maxPrice !== undefined ? String(queryParams.maxPrice) : '');
-  }, [queryParams.query, queryParams.minPrice, queryParams.maxPrice]);
+    setSearchInput((prev) =>
+      (prev.trim() || undefined) === queryParams.query ? prev : (queryParams.query ?? ''),
+    );
+  }, [queryParams.query]);
+
+  useEffect(() => {
+    setMinPriceInput((prev) =>
+      parsePriceInput(prev) === queryParams.minPrice
+        ? prev
+        : queryParams.minPrice !== undefined
+          ? String(queryParams.minPrice)
+          : '',
+    );
+  }, [queryParams.minPrice]);
+
+  useEffect(() => {
+    setMaxPriceInput((prev) =>
+      parsePriceInput(prev) === queryParams.maxPrice
+        ? prev
+        : queryParams.maxPrice !== undefined
+          ? String(queryParams.maxPrice)
+          : '',
+    );
+  }, [queryParams.maxPrice]);
 
   const updateUrlParams = useCallback(
-    (patch: Partial<HotelsQueryParams>, resetPage = true) => {
+    (patch: Partial<HotelsQueryParams>, resetPage = true, options?: { replace?: boolean }) => {
       const merged: HotelsQueryParams = {
         ...queryParams,
         ...patch,
         page: resetPage ? 1 : (patch.page ?? queryParams.page ?? 1),
       };
-      setSearchParams(buildCatalogSearchParams(merged));
+      setSearchParams(buildCatalogSearchParams(merged), options);
     },
     [queryParams, setSearchParams],
   );
+
+  // Live debounced search on input change
+  useEffect(() => {
+    const normalizedQuery = searchInput.trim() || undefined;
+    if (normalizedQuery === queryParams.query) {
+      return;
+    }
+
+    clearSearchDebounce();
+    searchDebounceRef.current = window.setTimeout(() => {
+      searchDebounceRef.current = null;
+      updateUrlParams({ query: normalizedQuery }, true, { replace: true });
+    }, INPUT_DEBOUNCE_MS);
+
+    return clearSearchDebounce;
+  }, [searchInput, queryParams.query, updateUrlParams, clearSearchDebounce]);
+
+  // Live debounced price filter updates without blur or losing input focus
+  useEffect(() => {
+    const nextMin = parsePriceInput(minPriceInput);
+    const nextMax = parsePriceInput(maxPriceInput);
+    if (nextMin === queryParams.minPrice && nextMax === queryParams.maxPrice) {
+      return;
+    }
+
+    clearPriceDebounce();
+    priceDebounceRef.current = window.setTimeout(() => {
+      priceDebounceRef.current = null;
+      updateUrlParams({ minPrice: nextMin, maxPrice: nextMax }, true, { replace: true });
+    }, INPUT_DEBOUNCE_MS);
+
+    return clearPriceDebounce;
+  }, [
+    minPriceInput,
+    maxPriceInput,
+    queryParams.minPrice,
+    queryParams.maxPrice,
+    updateUrlParams,
+    clearPriceDebounce,
+  ]);
 
   useEffect(() => {
     let cancelled = false;
@@ -104,10 +190,22 @@ export function HotelsCatalogPage() {
 
   const handleSearchSubmit = (event: React.FormEvent) => {
     event.preventDefault();
+    clearSearchDebounce();
     updateUrlParams({ query: searchInput.trim() || undefined }, true);
   };
 
+  const applyPriceImmediately = () => {
+    clearPriceDebounce();
+    const nextMin = parsePriceInput(minPriceInput);
+    const nextMax = parsePriceInput(maxPriceInput);
+    if (nextMin !== queryParams.minPrice || nextMax !== queryParams.maxPrice) {
+      updateUrlParams({ minPrice: nextMin, maxPrice: nextMax }, true);
+    }
+  };
+
   const handleResetAll = () => {
+    clearSearchDebounce();
+    clearPriceDebounce();
     setSearchInput('');
     setMinPriceInput('');
     setMaxPriceInput('');
@@ -125,16 +223,6 @@ export function HotelsCatalogPage() {
     updateUrlParams({ roomTypes: next.length > 0 ? next : undefined }, true);
   };
 
-  const handlePriceBlur = () => {
-    const parsedMin = minPriceInput.trim() !== '' ? Number(minPriceInput) : undefined;
-    const parsedMax = maxPriceInput.trim() !== '' ? Number(maxPriceInput) : undefined;
-    const nextMin = parsedMin !== undefined && Number.isFinite(parsedMin) && parsedMin >= 0 ? parsedMin : undefined;
-    const nextMax = parsedMax !== undefined && Number.isFinite(parsedMax) && parsedMax >= 0 ? parsedMax : undefined;
-    if (nextMin !== queryParams.minPrice || nextMax !== queryParams.maxPrice) {
-      updateUrlParams({ minPrice: nextMin, maxPrice: nextMax }, true);
-    }
-  };
-
   const handlePageChange = (nextPage: number) => {
     updateUrlParams({ page: nextPage }, false);
     window.scrollTo({ top: 0, behavior: 'smooth' });
@@ -144,13 +232,13 @@ export function HotelsCatalogPage() {
     <div className={styles.page}>
       <header className={styles.hero}>
         <div>
-          <h1 className={styles.title}>{uk.catalog.title}</h1>
-          <p className={styles.subtitle}>{uk.catalog.subtitle}</p>
+          <h1 className={styles.title}>{t.catalog.title}</h1>
+          <p className={styles.subtitle}>{t.catalog.subtitle}</p>
         </div>
 
         <form className={styles.searchForm} onSubmit={handleSearchSubmit} role="search">
           <label htmlFor="catalog-search" className="sr-only">
-            {uk.catalog.searchLabel}
+            {t.catalog.searchLabel}
           </label>
           <div className={styles.searchInputWrap}>
             <Search size={18} className={styles.searchIcon} aria-hidden="true" />
@@ -160,24 +248,25 @@ export function HotelsCatalogPage() {
               className={styles.searchInput}
               value={searchInput}
               onChange={(event) => setSearchInput(event.target.value)}
-              placeholder={uk.catalog.searchPlaceholder}
+              placeholder={t.catalog.searchPlaceholder}
             />
             {searchInput ? (
               <button
                 type="button"
                 className={styles.clearSearchBtn}
                 onClick={() => {
+                  clearSearchDebounce();
                   setSearchInput('');
                   updateUrlParams({ query: undefined }, true);
                 }}
-                aria-label={uk.catalog.clearSearch}
+                aria-label={t.catalog.clearSearch}
               >
                 <X size={16} aria-hidden="true" />
               </button>
             ) : null}
           </div>
           <Button type="submit" variant="primary">
-            {uk.common.nav.catalog === 'Каталог готелів' ? 'Знайти' : 'Пошук'}
+            {t.catalog.searchButton}
           </Button>
           <button
             type="button"
@@ -186,7 +275,7 @@ export function HotelsCatalogPage() {
             aria-expanded={mobileFiltersOpen}
           >
             <SlidersHorizontal size={16} aria-hidden="true" />
-            <span>{uk.catalog.filtersTitle}</span>
+            <span>{t.catalog.filtersTitle}</span>
           </button>
         </form>
       </header>
@@ -194,24 +283,24 @@ export function HotelsCatalogPage() {
       <div className={styles.layout}>
         <aside
           className={`${styles.filtersPanel} ${mobileFiltersOpen ? styles.filtersPanelOpen : ''}`}
-          aria-label={uk.catalog.filtersTitle}
+          aria-label={t.catalog.filtersTitle}
         >
           <div className={styles.filtersHeader}>
-            <h2 className={styles.filtersTitle}>{uk.catalog.filtersTitle}</h2>
+            <h2 className={styles.filtersTitle}>{t.catalog.filtersTitle}</h2>
             {hasAnyFilters ? (
               <button type="button" className={styles.resetLink} onClick={handleResetAll}>
-                {uk.catalog.resetFilters}
+                {t.catalog.resetFilters}
               </button>
             ) : null}
           </div>
 
-          <p className={styles.filtersHint}>{uk.catalog.filtersRuleHint}</p>
+          <p className={styles.filtersHint}>{t.catalog.filtersRuleHint}</p>
 
           <fieldset className={styles.filterGroup}>
-            <legend className={styles.groupTitle}>{uk.catalog.priceGroupTitle}</legend>
+            <legend className={styles.groupTitle}>{t.catalog.priceGroupTitle}</legend>
             <div className={styles.priceRow}>
               <label className={styles.inputLabel}>
-                <span>{uk.catalog.priceMinLabel}</span>
+                <span>{t.catalog.priceMinLabel}</span>
                 <input
                   type="number"
                   min={0}
@@ -220,15 +309,14 @@ export function HotelsCatalogPage() {
                   className={styles.numberInput}
                   value={minPriceInput}
                   onChange={(event) => setMinPriceInput(event.target.value)}
-                  onBlur={handlePriceBlur}
                   onKeyDown={(event) => {
-                    if (event.key === 'Enter') handlePriceBlur();
+                    if (event.key === 'Enter') applyPriceImmediately();
                   }}
                   placeholder="0"
                 />
               </label>
               <label className={styles.inputLabel}>
-                <span>{uk.catalog.priceMaxLabel}</span>
+                <span>{t.catalog.priceMaxLabel}</span>
                 <input
                   type="number"
                   min={0}
@@ -237,9 +325,8 @@ export function HotelsCatalogPage() {
                   className={styles.numberInput}
                   value={maxPriceInput}
                   onChange={(event) => setMaxPriceInput(event.target.value)}
-                  onBlur={handlePriceBlur}
                   onKeyDown={(event) => {
-                    if (event.key === 'Enter') handlePriceBlur();
+                    if (event.key === 'Enter') applyPriceImmediately();
                   }}
                   placeholder="10000"
                 />
@@ -249,7 +336,7 @@ export function HotelsCatalogPage() {
 
           <div className={styles.filterGroup}>
             <label htmlFor="catalog-guests" className={styles.groupTitle}>
-              {uk.catalog.guestsLabel}
+              {t.catalog.guestsLabel}
             </label>
             <select
               id="catalog-guests"
@@ -260,17 +347,17 @@ export function HotelsCatalogPage() {
                 updateUrlParams({ guests: val }, true);
               }}
             >
-              <option value="">{uk.catalog.guestsAny}</option>
+              <option value="">{t.catalog.guestsAny}</option>
               {GUEST_OPTIONS.map((count) => (
                 <option key={count} value={count}>
-                  {interpolate(uk.catalog.guestsOption, { count })}
+                  {interpolate(t.catalog.guestsOption, { count })}
                 </option>
               ))}
             </select>
           </div>
 
           <fieldset className={styles.filterGroup}>
-            <legend className={styles.groupTitle}>{uk.catalog.roomTypesTitle}</legend>
+            <legend className={styles.groupTitle}>{t.catalog.roomTypesTitle}</legend>
             <div className={styles.checkboxList}>
               {KNOWN_ROOM_TYPES.map((type) => {
                 const checked = queryParams.roomTypes?.includes(type) ?? false;
@@ -281,7 +368,7 @@ export function HotelsCatalogPage() {
                       checked={checked}
                       onChange={() => toggleRoomType(type)}
                     />
-                    <span>{uk.catalog.roomTypes[type]}</span>
+                    <span>{t.catalog.roomTypes[type]}</span>
                   </label>
                 );
               })}
@@ -292,10 +379,10 @@ export function HotelsCatalogPage() {
         <section className={styles.resultsArea}>
           <div className={styles.toolbar}>
             <p className={styles.resultsCount}>
-              {result ? interpolate(uk.catalog.resultsCount, { count: result.total }) : ''}
+              {result ? interpolate(t.catalog.resultsCount, { count: result.total }) : ''}
             </p>
             <label className={styles.sortField}>
-              <span>{uk.catalog.sortLabel}:</span>
+              <span>{t.catalog.sortLabel}:</span>
               <select
                 className={styles.select}
                 value={queryParams.sort ?? 'price_asc'}
@@ -303,10 +390,10 @@ export function HotelsCatalogPage() {
                   updateUrlParams({ sort: event.target.value as HotelSortOption }, true)
                 }
               >
-                <option value="price_asc">{uk.catalog.sortOptions.price_asc}</option>
-                <option value="price_desc">{uk.catalog.sortOptions.price_desc}</option>
-                <option value="name_asc">{uk.catalog.sortOptions.name_asc}</option>
-                <option value="name_desc">{uk.catalog.sortOptions.name_desc}</option>
+                <option value="price_asc">{t.catalog.sortOptions.price_asc}</option>
+                <option value="price_desc">{t.catalog.sortOptions.price_desc}</option>
+                <option value="name_asc">{t.catalog.sortOptions.name_asc}</option>
+                <option value="name_desc">{t.catalog.sortOptions.name_desc}</option>
               </select>
             </label>
           </div>
@@ -326,18 +413,18 @@ export function HotelsCatalogPage() {
           ) : result && result.items.length === 0 ? (
             hasAnyFilters ? (
               <EmptyState
-                title={uk.catalog.emptyNoMatchesTitle}
-                description={uk.catalog.emptyNoMatchesDescription}
+                title={t.catalog.emptyNoMatchesTitle}
+                description={t.catalog.emptyNoMatchesDescription}
                 action={
                   <Button variant="secondary" onClick={handleResetAll}>
-                    {uk.catalog.resetFilters}
+                    {t.catalog.resetFilters}
                   </Button>
                 }
               />
             ) : (
               <EmptyState
-                title={uk.catalog.emptyNoHotelsTitle}
-                description={uk.catalog.emptyNoHotelsDescription}
+                title={t.catalog.emptyNoHotelsTitle}
+                description={t.catalog.emptyNoHotelsDescription}
               />
             )
           ) : result ? (
@@ -364,7 +451,7 @@ export function HotelsCatalogPage() {
                         ) : (
                           <div className={styles.cardPlaceholder}>
                             <ImageOff size={24} aria-hidden="true" />
-                            <span>{uk.catalog.noPhoto}</span>
+                            <span>{t.catalog.noPhoto}</span>
                           </div>
                         )}
                       </Link>
@@ -387,7 +474,7 @@ export function HotelsCatalogPage() {
                               <strong>{hotel.rating.toFixed(1)}</strong>
                               {hotel.reviewsCount !== undefined ? (
                                 <span className={styles.reviewsCount}>
-                                  {interpolate(uk.catalog.ratingReviews, {
+                                  {interpolate(t.catalog.ratingReviews, {
                                     count: hotel.reviewsCount,
                                   })}
                                 </span>
@@ -402,7 +489,7 @@ export function HotelsCatalogPage() {
                           <div className={styles.amenitiesRow}>
                             {previewAmenities.map((key) => (
                               <Badge key={key} tone="neutral">
-                                {uk.hotel.amenities[key]}
+                                {t.hotel.amenities[key]}
                               </Badge>
                             ))}
                           </div>
@@ -411,10 +498,10 @@ export function HotelsCatalogPage() {
 
                       <div className={styles.cardPriceCol}>
                         <span className={styles.priceText}>
-                          {formatFromPricePerNight(minPricePerNight)}
+                          {formatFromPricePerNight(minPricePerNight, locale)}
                         </span>
                         <Link to={`/hotels/${hotel.id}`} className={styles.viewHotelButton}>
-                          {uk.catalog.viewHotel}
+                          {t.catalog.viewHotel}
                         </Link>
                       </div>
                     </article>

@@ -8,7 +8,6 @@ const DEFAULT_SETTINGS: DevSettings = {
   delayMs: 250,
   scenario: 'normal',
   demoRole: 'GUEST',
-  theme: 'light',
 };
 
 function readInitialSettings(): DevSettings {
@@ -35,7 +34,6 @@ function readInitialSettings(): DevSettings {
         parsed.demoRole === 'ADMIN'
           ? parsed.demoRole
           : DEFAULT_SETTINGS.demoRole,
-      theme: parsed.theme === 'dark' || parsed.theme === 'light' ? parsed.theme : DEFAULT_SETTINGS.theme,
     };
   } catch {
     return DEFAULT_SETTINGS;

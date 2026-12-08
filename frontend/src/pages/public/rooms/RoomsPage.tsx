@@ -10,7 +10,8 @@ import { Badge } from '@/components/ui/Badge';
 import { Button } from '@/components/ui/Button';
 import { Pagination } from '@/components/ui/Pagination';
 import { useDevSettings } from '@/context/DevSettingsContext';
-import { interpolate, uk } from '@/i18n';
+import { useLocale } from '@/context/LocaleContext';
+import { interpolate } from '@/i18n';
 import { getServices } from '@/services';
 import type { Hotel, Room } from '@/types';
 import { formatPricePerNight, formatRoomTitle } from '@/utils/formatters';
@@ -22,6 +23,7 @@ const ROOMS_PAGE_SIZE = 6;
 export function RoomsPage() {
   const { hotelId = '' } = useParams<{ hotelId: string }>();
   const { settings } = useDevSettings();
+  const { locale, t } = useLocale();
 
   const [hotel, setHotel] = useState<Hotel | null>(null);
   const [rooms, setRooms] = useState<Room[]>([]);
@@ -88,11 +90,11 @@ export function RoomsPage() {
   if (notFound) {
     return (
       <EmptyState
-        title={uk.hotel.notFoundTitle}
-        description={uk.hotel.notFoundDescription}
+        title={t.hotel.notFoundTitle}
+        description={t.hotel.notFoundDescription}
         action={
           <Link to="/hotels" className={styles.backButton}>
-            {uk.common.actions.backToCatalog}
+            {t.common.actions.backToCatalog}
           </Link>
         }
       />
@@ -102,7 +104,7 @@ export function RoomsPage() {
   if (errorMessage || !hotel) {
     return (
       <ErrorState
-        message={errorMessage ?? uk.errors.http.unknown}
+        message={errorMessage ?? t.errors.http.unknown}
         onRetry={() => setReloadKey((prev) => prev + 1)}
       />
     );
@@ -113,29 +115,29 @@ export function RoomsPage() {
       <div className={styles.topNav}>
         <Link to={`/hotels/${hotel.id}`} className={styles.backLink}>
           <ArrowLeft size={16} aria-hidden="true" />
-          <span>{uk.rooms.backToHotel}</span>
+          <span>{t.rooms.backToHotel}</span>
         </Link>
       </div>
 
       <header className={styles.header}>
         <div>
           <h1 className={styles.title}>
-            {interpolate(uk.rooms.title, { hotelName: hotel.name })}
+            {interpolate(t.rooms.title, { hotelName: hotel.name })}
           </h1>
-          <p className={styles.subtitle}>{uk.rooms.subtitle}</p>
+          <p className={styles.subtitle}>{t.rooms.subtitle}</p>
         </div>
         <p className={styles.count}>
-          {interpolate(uk.rooms.countLabel, { count: rooms.length })}
+          {interpolate(t.rooms.countLabel, { count: rooms.length })}
         </p>
       </header>
 
       {rooms.length === 0 ? (
         <EmptyState
-          title={uk.rooms.emptyTitle}
-          description={uk.rooms.emptyDescription}
+          title={t.rooms.emptyTitle}
+          description={t.rooms.emptyDescription}
           action={
             <Link to={`/hotels/${hotel.id}`} className={styles.backButton}>
-              {uk.rooms.backToHotel}
+              {t.rooms.backToHotel}
             </Link>
           }
         />
@@ -172,7 +174,7 @@ export function RoomsPage() {
                       ) : (
                         <div className={styles.placeholder}>
                           <ImageOff size={24} aria-hidden="true" />
-                          <span>{uk.rooms.noPhoto}</span>
+                          <span>{t.rooms.noPhoto}</span>
                         </div>
                       )}
                     </div>
@@ -180,12 +182,12 @@ export function RoomsPage() {
                     <div className={styles.info}>
                       <div className={styles.titleRow}>
                         <h2 className={styles.roomTitle}>
-                          {formatRoomTitle(room.roomType, room.roomNumber)}
+                          {formatRoomTitle(room.roomType, room.roomNumber, locale)}
                         </h2>
                         {isMaintenance ? (
                           <Badge tone="warning">
                             <Wrench size={13} aria-hidden="true" />
-                            {uk.rooms.maintenanceBadge}
+                            {t.rooms.maintenanceBadge}
                           </Badge>
                         ) : null}
                       </div>
@@ -193,7 +195,7 @@ export function RoomsPage() {
                       <div className={styles.specsRow}>
                         <Badge tone="neutral">
                           <Users size={13} aria-hidden="true" />
-                          {interpolate(uk.rooms.capacityLabel, { count: room.capacity })}
+                          {interpolate(t.rooms.capacityLabel, { count: room.capacity })}
                         </Badge>
                       </div>
 
@@ -201,7 +203,7 @@ export function RoomsPage() {
                         <p className={styles.bookedLine}>
                           <CalendarClock size={15} aria-hidden="true" />
                           <span>
-                            <strong>{uk.rooms.bookedOnLabel}</strong>{' '}
+                            <strong>{t.rooms.bookedOnLabel}</strong>{' '}
                             {activeBookedPeriods.map(formatBookedPeriodUk).join(', ')}
                           </span>
                         </p>
@@ -211,13 +213,13 @@ export function RoomsPage() {
 
                   <div className={styles.priceCol}>
                     <span className={styles.price}>
-                      {formatPricePerNight(room.pricePerNight)}
+                      {formatPricePerNight(room.pricePerNight, locale)}
                     </span>
                     <Button
                       variant="primary"
                       onClick={() => setSelectedRoom(room)}
                     >
-                      {uk.common.actions.details}
+                      {t.common.actions.details}
                     </Button>
                   </div>
                 </article>

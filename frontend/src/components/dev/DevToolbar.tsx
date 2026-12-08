@@ -2,24 +2,34 @@ import { ChevronDown, ChevronUp, RotateCcw, SlidersHorizontal } from 'lucide-rea
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { env } from '@/config/env';
+import { useAuth } from '@/context/AuthContext';
 import { useDevSettings } from '@/context/DevSettingsContext';
-import { interpolate, uk } from '@/i18n';
+import { useLocale } from '@/context/LocaleContext';
+import { interpolate } from '@/i18n';
 import { sessionBookingsStore } from '@/services';
-import type { DataSourceMode, DemoActorRole, MockScenario, ThemeMode } from '@/types';
+import type { DataSourceMode, DemoActorRole, MockScenario } from '@/types';
 import styles from './DevToolbar.module.css';
 
 const DELAY_OPTIONS = [0, 250, 800, 2000] as const;
 
 export function DevToolbar() {
   const { settings, updateSettings } = useDevSettings();
+  const { isAuthenticated, role } = useAuth();
+  const { t } = useLocale();
   const [isOpen, setIsOpen] = useState(false);
 
-  if (!env.enableDevToolbar) {
+  const isProdApi = import.meta.env.PROD && settings.dataSource === 'api';
+  const canShow = !env.devToolbarDisabled && (!isProdApi || (isAuthenticated && role === 'ADMIN'));
+
+  if (!canShow) {
     return null;
   }
 
+  const isApiMode = settings.dataSource === 'api';
+  const activeRoleLabel = isApiMode ? (role ?? 'GUEST') : settings.demoRole;
+
   return (
-    <aside className={styles.wrapper} aria-label={uk.common.devToolbar.title}>
+    <aside className={styles.wrapper} aria-label={t.common.devToolbar.title}>
       {!isOpen ? (
         <button
           type="button"
@@ -27,9 +37,9 @@ export function DevToolbar() {
           onClick={() => setIsOpen(true)}
         >
           <SlidersHorizontal size={15} aria-hidden="true" />
-          <span>{uk.common.devToolbar.title}</span>
+          <span>{t.common.devToolbar.title}</span>
           <span className={styles.pillMeta}>
-            {settings.dataSource.toUpperCase()} · {settings.demoRole}
+            {settings.dataSource.toUpperCase()} · {activeRoleLabel}
           </span>
           <ChevronUp size={15} aria-hidden="true" />
         </button>
@@ -38,13 +48,13 @@ export function DevToolbar() {
           <header className={styles.panelHeader}>
             <div className={styles.panelTitleRow}>
               <SlidersHorizontal size={16} aria-hidden="true" />
-              <strong>{uk.common.devToolbar.expand}</strong>
+              <strong>{t.common.devToolbar.expand}</strong>
             </div>
             <button
               type="button"
               className={styles.collapseButton}
               onClick={() => setIsOpen(false)}
-              aria-label={uk.common.devToolbar.collapse}
+              aria-label={t.common.devToolbar.collapse}
             >
               <ChevronDown size={16} aria-hidden="true" />
             </button>
@@ -52,104 +62,106 @@ export function DevToolbar() {
 
           <div className={styles.grid}>
             <label className={styles.field}>
-              <span>{uk.common.devToolbar.dataSource}</span>
+              <span>{t.common.devToolbar.dataSource}</span>
               <select
                 value={settings.dataSource}
                 onChange={(event) =>
                   updateSettings({ dataSource: event.target.value as DataSourceMode })
                 }
+                disabled={isProdApi}
               >
-                <option value="mock">{uk.common.devToolbar.sourceMock}</option>
-                <option value="api">{uk.common.devToolbar.sourceApi}</option>
+                <option value="mock">{t.common.devToolbar.sourceMock}</option>
+                <option value="api">{t.common.devToolbar.sourceApi}</option>
               </select>
             </label>
 
-            <label className={styles.field}>
-              <span>{uk.common.devToolbar.delay}</span>
-              <select
-                value={settings.delayMs}
-                onChange={(event) =>
-                  updateSettings({ delayMs: Number(event.target.value) })
-                }
-                disabled={settings.dataSource === 'api'}
-              >
-                {DELAY_OPTIONS.map((ms) => (
-                  <option key={ms} value={ms}>
-                    {ms} ms
-                  </option>
-                ))}
-              </select>
-            </label>
+            {!isApiMode ? (
+              <label className={styles.field}>
+                <span>{t.common.devToolbar.role}</span>
+                <select
+                  value={settings.demoRole}
+                  onChange={(event) =>
+                    updateSettings({ demoRole: event.target.value as DemoActorRole })
+                  }
+                >
+                  <option value="GUEST">{t.common.roles.GUEST}</option>
+                  <option value="CLIENT">{t.common.roles.CLIENT}</option>
+                  <option value="HOTEL_STAFF">{t.common.roles.HOTEL_STAFF}</option>
+                  <option value="ADMIN">{t.common.roles.ADMIN}</option>
+                </select>
+              </label>
+            ) : (
+              <div className={styles.field}>
+                <span>{t.common.devToolbar.authenticatedRole}</span>
+                <div className={styles.readOnlyValue}>
+                  {role ? t.common.roles[role] : t.common.roles.GUEST}
+                </div>
+              </div>
+            )}
 
-            <label className={styles.field}>
-              <span>{uk.common.devToolbar.scenario}</span>
-              <select
-                value={settings.scenario}
-                onChange={(event) =>
-                  updateSettings({ scenario: event.target.value as MockScenario })
-                }
-                disabled={settings.dataSource === 'api'}
-              >
-                <option value="normal">{uk.common.devToolbar.scenarios.normal}</option>
-                <option value="empty">{uk.common.devToolbar.scenarios.empty}</option>
-                <option value="error">{uk.common.devToolbar.scenarios.error}</option>
-                <option value="conflict">{uk.common.devToolbar.scenarios.conflict}</option>
-                <option value="unavailable">{uk.common.devToolbar.scenarios.unavailable}</option>
-              </select>
-            </label>
+            {!isProdApi ? (
+              <>
+                <label className={styles.field}>
+                  <span>{t.common.devToolbar.delay}</span>
+                  <select
+                    value={settings.delayMs}
+                    onChange={(event) =>
+                      updateSettings({ delayMs: Number(event.target.value) })
+                    }
+                    disabled={isApiMode}
+                  >
+                    {DELAY_OPTIONS.map((ms) => (
+                      <option key={ms} value={ms}>
+                        {ms} ms
+                      </option>
+                    ))}
+                  </select>
+                </label>
 
-            <label className={styles.field}>
-              <span>{uk.common.devToolbar.role}</span>
-              <select
-                value={settings.demoRole}
-                onChange={(event) =>
-                  updateSettings({ demoRole: event.target.value as DemoActorRole })
-                }
-                disabled={settings.dataSource === 'api'}
-              >
-                <option value="GUEST">{uk.common.roles.GUEST}</option>
-                <option value="CLIENT">{uk.common.roles.CLIENT}</option>
-                <option value="HOTEL_STAFF">{uk.common.roles.HOTEL_STAFF}</option>
-                <option value="ADMIN">{uk.common.roles.ADMIN}</option>
-              </select>
-            </label>
+                <label className={styles.field}>
+                  <span>{t.common.devToolbar.scenario}</span>
+                  <select
+                    value={settings.scenario}
+                    onChange={(event) =>
+                      updateSettings({ scenario: event.target.value as MockScenario })
+                    }
+                    disabled={isApiMode}
+                  >
+                    <option value="normal">{t.common.devToolbar.scenarios.normal}</option>
+                    <option value="empty">{t.common.devToolbar.scenarios.empty}</option>
+                    <option value="error">{t.common.devToolbar.scenarios.error}</option>
+                    <option value="conflict">{t.common.devToolbar.scenarios.conflict}</option>
+                    <option value="unavailable">{t.common.devToolbar.scenarios.unavailable}</option>
+                  </select>
+                </label>
 
-            <label className={styles.field}>
-              <span>{uk.common.devToolbar.theme}</span>
-              <select
-                value={settings.theme}
-                onChange={(event) =>
-                  updateSettings({ theme: event.target.value as ThemeMode })
-                }
-              >
-                <option value="light">{uk.common.devToolbar.themeLight}</option>
-                <option value="dark">{uk.common.devToolbar.themeDark}</option>
-              </select>
-            </label>
-
-            <div className={styles.actionsRow}>
-              <button
-                type="button"
-                className={styles.resetButton}
-                onClick={() => {
-                  sessionBookingsStore.clear();
-                  window.location.reload();
-                }}
-              >
-                <RotateCcw size={14} aria-hidden="true" />
-                <span>{uk.common.devToolbar.resetBookings}</span>
-              </button>
-            </div>
+                <div className={styles.actionsRow}>
+                  <button
+                    type="button"
+                    className={styles.resetButton}
+                    onClick={() => {
+                      sessionBookingsStore.clear();
+                      window.location.reload();
+                    }}
+                    disabled={isApiMode}
+                  >
+                    <RotateCcw size={14} aria-hidden="true" />
+                    <span>{t.common.devToolbar.resetBookings}</span>
+                  </button>
+                </div>
+              </>
+            ) : null}
           </div>
 
-          {settings.dataSource === 'api' ? (
+          {isApiMode ? (
             <p className={styles.apiNote}>
-              {interpolate(uk.common.devToolbar.apiNotice, { baseUrl: env.apiBaseUrl })}
+              {isProdApi ? `${t.common.devToolbar.prodAdminNotice} ` : ''}
+              {interpolate(t.common.devToolbar.apiNotice, { baseUrl: env.apiBaseUrl })}
             </p>
           ) : null}
 
           <div className={styles.quickLinks}>
-            <span className={styles.quickLinksLabel}>{uk.common.devToolbar.quickRoutes}:</span>
+            <span className={styles.quickLinksLabel}>{t.common.devToolbar.quickRoutes}:</span>
             <Link to="/hotels">/hotels</Link>
             <Link to="/client/bookings">/client</Link>
             <Link to="/manager/dashboard">/manager</Link>

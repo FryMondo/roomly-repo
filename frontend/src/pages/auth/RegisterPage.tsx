@@ -1,5 +1,5 @@
 import { zodResolver } from '@hookform/resolvers/zod';
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { Link, useNavigate } from 'react-router-dom';
 import { z } from 'zod';
@@ -7,27 +7,36 @@ import { getUserErrorMessage } from '@/api/apiError';
 import { Button } from '@/components/ui/Button';
 import { useAuth } from '@/context/AuthContext';
 import { useDevSettings } from '@/context/DevSettingsContext';
-import { uk } from '@/i18n';
+import { useLocale } from '@/context/LocaleContext';
 import styles from './AuthPage.module.css';
 
-const registerSchema = z
-  .object({
-    email: z.string().trim().email(uk.cabinets.auth.emailInvalid),
-    password: z.string().min(8, uk.cabinets.auth.passwordMin),
-    confirmPassword: z.string().min(8, uk.cabinets.auth.passwordMin),
-  })
-  .refine((data) => data.password === data.confirmPassword, {
-    path: ['confirmPassword'],
-    message: uk.cabinets.auth.passwordMismatch,
-  });
-
-type RegisterFormValues = z.infer<typeof registerSchema>;
+interface RegisterFormValues {
+  email: string;
+  password: string;
+  confirmPassword: string;
+}
 
 export function RegisterPage() {
   const { signUp } = useAuth();
   const { settings } = useDevSettings();
+  const { t } = useLocale();
   const navigate = useNavigate();
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
+
+  const registerSchema = useMemo(
+    () =>
+      z
+        .object({
+          email: z.string().trim().email(t.cabinets.auth.emailInvalid),
+          password: z.string().min(8, t.cabinets.auth.passwordMin),
+          confirmPassword: z.string().min(8, t.cabinets.auth.passwordMin),
+        })
+        .refine((data) => data.password === data.confirmPassword, {
+          path: ['confirmPassword'],
+          message: t.cabinets.auth.passwordMismatch,
+        }),
+    [t],
+  );
 
   const {
     register,
@@ -58,11 +67,11 @@ export function RegisterPage() {
 
   return (
     <section className={styles.card}>
-      <h1 className={styles.title}>{uk.cabinets.auth.registerTitle}</h1>
-      <p className={styles.subtitle}>{uk.cabinets.auth.registerSubtitle}</p>
+      <h1 className={styles.title}>{t.cabinets.auth.registerTitle}</h1>
+      <p className={styles.subtitle}>{t.cabinets.auth.registerSubtitle}</p>
 
       {settings.dataSource === 'mock' ? (
-        <p className={styles.demoNotice}>{uk.cabinets.auth.demoNotice}</p>
+        <p className={styles.demoNotice}>{t.cabinets.auth.demoNotice}</p>
       ) : null}
 
       {errorMessage ? (
@@ -73,7 +82,7 @@ export function RegisterPage() {
 
       <form className={styles.form} onSubmit={handleSubmit(onSubmit)} noValidate>
         <label className={styles.field}>
-          <span>{uk.cabinets.auth.emailLabel}</span>
+          <span>{t.cabinets.auth.emailLabel}</span>
           <input
             type="email"
             autoComplete="email"
@@ -87,7 +96,7 @@ export function RegisterPage() {
         </label>
 
         <label className={styles.field}>
-          <span>{uk.cabinets.auth.passwordLabel}</span>
+          <span>{t.cabinets.auth.passwordLabel}</span>
           <input
             type="password"
             autoComplete="new-password"
@@ -101,7 +110,7 @@ export function RegisterPage() {
         </label>
 
         <label className={styles.field}>
-          <span>{uk.cabinets.auth.confirmPasswordLabel}</span>
+          <span>{t.cabinets.auth.confirmPasswordLabel}</span>
           <input
             type="password"
             autoComplete="new-password"
@@ -115,12 +124,12 @@ export function RegisterPage() {
         </label>
 
         <Button type="submit" variant="primary" size="lg" fullWidth disabled={isSubmitting}>
-          {uk.cabinets.auth.signUpButton}
+          {t.cabinets.auth.signUpButton}
         </Button>
       </form>
 
       <p className={styles.footerText}>
-        {uk.cabinets.auth.hasAccount} <Link to="/login">{uk.common.nav.signIn}</Link>
+        {t.cabinets.auth.hasAccount} <Link to="/login">{t.common.nav.signIn}</Link>
       </p>
     </section>
   );

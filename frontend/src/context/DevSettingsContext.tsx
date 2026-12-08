@@ -20,14 +20,6 @@ export function DevSettingsProvider({ children }: { children: ReactNode }) {
     return subscribeDevSettings(setSettings);
   }, []);
 
-  useEffect(() => {
-    if (settings.theme === 'dark') {
-      document.documentElement.dataset.theme = 'dark';
-    } else {
-      delete document.documentElement.dataset.theme;
-    }
-  }, [settings.theme]);
-
   return (
     <DevSettingsContext.Provider
       value={{

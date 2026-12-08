@@ -2,6 +2,7 @@ export const commonUk = {
   brand: {
     name: 'Roomly',
     tagline: 'Мережа готелів та пряме бронювання номерів',
+    pageTitle: 'Roomly — Бронювання готелів',
   },
   nav: {
     catalog: 'Каталог готелів',
@@ -14,6 +15,20 @@ export const commonUk = {
     signUp: 'Реєстрація',
     logout: 'Вийти',
     skipToContent: 'Перейти до основного вмісту',
+    mainNavAria: 'Головна навігація',
+  },
+  theme: {
+    toggleToDark: 'Увімкнути темну тему',
+    toggleToLight: 'Увімкнути світлу тему',
+    light: 'Світла тема',
+    dark: 'Темна тема',
+  },
+  locale: {
+    ariaLabel: 'Мова інтерфейсу',
+    uk: 'UK',
+    en: 'EN',
+    switchToUk: 'Українська мова',
+    switchToEn: 'English language',
   },
   roles: {
     GUEST: 'Гість (без входу)',
@@ -71,11 +86,11 @@ export const commonUk = {
       unavailable: 'Недоступно 503',
     },
     role: 'Роль (демо)',
-    theme: 'Тема',
-    themeLight: 'Світла',
-    themeDark: 'Темна',
+    authenticatedRole: 'Автентифікована роль',
     resetBookings: 'Скинути mock-бронювання',
     quickRoutes: 'Швидкі переходи',
     apiNotice: 'Режим API: запити йдуть на {baseUrl} із credentials: include.',
+    prodAdminNotice:
+      'Службова діагностична панель адміністратора (API-режим, клієнтська підміна ролі вимкнена).',
   },
 } as const;

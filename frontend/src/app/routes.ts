@@ -28,6 +28,7 @@ export const ROUTES = {
   adminUsers: '/admin/users',
   adminUserDetails: '/admin/users/:userId',
   adminManagers: '/admin/managers',
+  adminManagerCabinet: '/admin/managers/:managerId/cabinet',
   adminRoles: '/admin/roles',
   adminModeration: '/admin/moderation',
   adminModerationDetails: '/admin/moderation/:requestId',
@@ -35,3 +36,7 @@ export const ROUTES = {
   forbidden: '/403',
   unavailable: '/503',
 } as const;
+
+export function getAdminManagerCabinetPath(managerId: string, subPath = 'dashboard'): string {
+  return `/admin/managers/${encodeURIComponent(managerId)}/cabinet/${subPath}`;
+}

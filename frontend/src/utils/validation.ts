@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { interpolate, uk } from '@/i18n';
+import { getDictionary, interpolate, type Locale } from '@/i18n';
 import type { HotelSortOption, HotelsQueryParams, Room } from '@/types';
 import {
   findOverlappingPeriod,
@@ -13,26 +13,27 @@ export interface BookingFormValues {
   guests: number;
 }
 
-export function createBookingFormSchema(room: Room, todayIso: string) {
+export function createBookingFormSchema(room: Room, todayIso: string, locale?: Locale) {
+  const dict = getDictionary(locale);
   return z
     .object({
       checkIn: z
         .string()
         .trim()
-        .min(1, uk.booking.validation.checkInRequired)
-        .refine(isValidIsoDate, uk.booking.validation.checkInRequired),
+        .min(1, dict.booking.validation.checkInRequired)
+        .refine(isValidIsoDate, dict.booking.validation.checkInRequired),
       checkOut: z
         .string()
         .trim()
-        .min(1, uk.booking.validation.checkOutRequired)
-        .refine(isValidIsoDate, uk.booking.validation.checkOutRequired),
+        .min(1, dict.booking.validation.checkOutRequired)
+        .refine(isValidIsoDate, dict.booking.validation.checkOutRequired),
       guests: z.coerce
-        .number({ invalid_type_error: uk.booking.validation.guestsMin })
-        .int(uk.booking.validation.guestsMin)
-        .min(1, uk.booking.validation.guestsMin)
+        .number({ invalid_type_error: dict.booking.validation.guestsMin })
+        .int(dict.booking.validation.guestsMin)
+        .min(1, dict.booking.validation.guestsMin)
         .max(
           room.capacity,
-          interpolate(uk.booking.validation.guestsMax, { capacity: room.capacity }),
+          interpolate(dict.booking.validation.guestsMax, { capacity: room.capacity }),
         ),
     })
     .superRefine((values, ctx) => {
@@ -40,7 +41,7 @@ export function createBookingFormSchema(room: Room, todayIso: string) {
         ctx.addIssue({
           code: z.ZodIssueCode.custom,
           path: ['checkIn'],
-          message: uk.booking.validation.checkInPast,
+          message: dict.booking.validation.checkInPast,
         });
       }
 
@@ -48,7 +49,7 @@ export function createBookingFormSchema(room: Room, todayIso: string) {
         ctx.addIssue({
           code: z.ZodIssueCode.custom,
           path: ['checkOut'],
-          message: uk.booking.validation.checkOutAfterCheckIn,
+          message: dict.booking.validation.checkOutAfterCheckIn,
         });
         return;
       }
@@ -62,7 +63,7 @@ export function createBookingFormSchema(room: Room, todayIso: string) {
         ctx.addIssue({
           code: z.ZodIssueCode.custom,
           path: ['checkOut'],
-          message: interpolate(uk.booking.validation.datesOverlap, {
+          message: interpolate(dict.booking.validation.datesOverlap, {
             period: formatBookedPeriodUk(overlap),
           }),
         });

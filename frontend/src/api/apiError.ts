@@ -1,4 +1,4 @@
-import { uk } from '@/i18n';
+import { getDictionary } from '@/i18n';
 
 export type ApiErrorCode =
   | 'BAD_REQUEST'
@@ -29,8 +29,9 @@ const STATUS_TO_CODE: Record<number, ApiErrorCode> = {
 };
 
 export function resolveHttpErrorMessage(status: number): string {
-  const table = uk.errors.http as Record<number | string, string>;
-  return table[status] ?? (status >= 500 ? uk.errors.http[500] : uk.errors.http.unknown);
+  const dict = getDictionary();
+  const table = dict.errors.http as Record<number | string, string>;
+  return table[status] ?? (status >= 500 ? dict.errors.http[500] : dict.errors.http.unknown);
 }
 
 export class ApiError extends Error {
@@ -78,11 +79,12 @@ export class ApiError extends Error {
   }
 
   static network(error?: unknown): ApiError {
+    const dict = getDictionary();
     return new ApiError({
       status: 0,
       code: 'NETWORK_ERROR',
-      userMessage: uk.errors.http.network,
-      message: error instanceof Error ? error.message : uk.errors.http.network,
+      userMessage: dict.errors.http.network,
+      message: error instanceof Error ? error.message : dict.errors.http.network,
       details: error,
     });
   }
@@ -91,7 +93,7 @@ export class ApiError extends Error {
     return new ApiError({
       status: 504,
       code: 'TIMEOUT',
-      userMessage: uk.errors.http.timeout,
+      userMessage: getDictionary().errors.http.timeout,
     });
   }
 }
@@ -107,5 +109,5 @@ export function getUserErrorMessage(error: unknown): string {
   if (error instanceof Error && error.message) {
     return error.message;
   }
-  return uk.errors.http.unknown;
+  return getDictionary().errors.http.unknown;
 }

@@ -1,19 +1,20 @@
 import { Badge } from '@/components/ui/Badge';
 import { useAuth } from '@/context/AuthContext';
-import { uk } from '@/i18n';
+import { useLocale } from '@/context/LocaleContext';
 import styles from '../ClientPages.module.css';
 
 export function ClientProfilePage() {
   const { user } = useAuth();
+  const { t } = useLocale();
 
   return (
     <div className={styles.panel}>
       <div className={styles.headerRow}>
-        <h1 className={styles.title}>{uk.cabinets.client.profileTitle}</h1>
-        {user ? <Badge tone="brand">{uk.common.roles[user.role]}</Badge> : null}
+        <h1 className={styles.title}>{t.cabinets.client.profileTitle}</h1>
+        {user ? <Badge tone="brand">{t.common.roles[user.role]}</Badge> : null}
       </div>
 
-      <p className={styles.note}>{uk.cabinets.client.profilePhaseNote}</p>
+      <p className={styles.note}>{t.cabinets.client.profilePhaseNote}</p>
 
       {user ? (
         <dl className={styles.dl}>
@@ -22,18 +23,18 @@ export function ClientProfilePage() {
             <dd className={styles.mono}>{user.id}</dd>
           </div>
           <div className={styles.dlItem}>
-            <dt>{uk.cabinets.auth.emailLabel}</dt>
+            <dt>{t.cabinets.auth.emailLabel}</dt>
             <dd>{user.email}</dd>
           </div>
           {user.fullName ? (
             <div className={styles.dlItem}>
-              <dt>{uk.cabinets.auth.fullNameLabel}</dt>
+              <dt>{t.cabinets.auth.fullNameLabel}</dt>
               <dd>{user.fullName}</dd>
             </div>
           ) : null}
           {user.phone ? (
             <div className={styles.dlItem}>
-              <dt>{uk.hotel.contacts.phone}</dt>
+              <dt>{t.hotel.contacts.phone}</dt>
               <dd>{user.phone}</dd>
             </div>
           ) : null}

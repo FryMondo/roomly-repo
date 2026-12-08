@@ -4,7 +4,7 @@
  * so theme switching can be enabled without touching component CSS Modules.
  */
 :root {
-  color-scheme: light;
+  color-scheme: light dark;
 
   /* Brand & Accent */
   --color-brand: #0f766e;
@@ -94,6 +94,10 @@
   accent-color: var(--color-brand);
 }
 
+:root[data-theme="light"] {
+  color-scheme: light;
+}
+
 [data-theme="dark"] {
   color-scheme: dark;
 
@@ -129,4 +133,43 @@
   --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.28);
   --shadow-md: 0 6px 18px rgba(0, 0, 0, 0.36);
   --shadow-lg: 0 18px 42px rgba(0, 0, 0, 0.52);
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    color-scheme: dark;
+
+    --color-brand: #2dd4bf;
+    --color-brand-hover: #5eead4;
+    --color-brand-soft: rgba(45, 212, 191, 0.14);
+    --color-brand-text: #062825;
+
+    --color-bg: #0c1413;
+    --color-surface: #131f1e;
+    --color-surface-subtle: #1a2927;
+    --color-surface-elevated: #1b2c2a;
+    --color-backdrop: rgba(2, 6, 12, 0.76);
+
+    --color-text: #eef4f3;
+    --color-text-secondary: #bfd0cd;
+    --color-text-muted: #8ea5a1;
+    --color-text-inverse: #0c1413;
+
+    --color-border: #273937;
+    --color-border-strong: #39504d;
+
+    --color-success: #4ade80;
+    --color-success-bg: rgba(34, 197, 94, 0.14);
+    --color-warning: #fbbf24;
+    --color-warning-bg: rgba(245, 158, 11, 0.14);
+    --color-danger: #f87171;
+    --color-danger-bg: rgba(239, 68, 68, 0.14);
+    --color-info: #38bdf8;
+    --color-info-bg: rgba(56, 189, 248, 0.14);
+    --color-rating: #fbbf24;
+
+    --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.28);
+    --shadow-md: 0 6px 18px rgba(0, 0, 0, 0.36);
+    --shadow-lg: 0 18px 42px rgba(0, 0, 0, 0.52);
+  }
 }

@@ -1,38 +1,78 @@
-import { interpolate, uk } from '@/i18n';
+import { getCurrentLocale, getDictionary, interpolate, type Locale } from '@/i18n';
 
-const numberFormatter = new Intl.NumberFormat('uk-UA');
+const formattersByLocale: Record<Locale, Intl.NumberFormat> = {
+  uk: new Intl.NumberFormat('uk-UA'),
+  en: new Intl.NumberFormat('en-US'),
+};
 
-export function formatNumberUk(value: number): string {
-  return numberFormatter.format(Math.round(value));
+const pluralRulesByLocale: Record<Locale, Intl.PluralRules> = {
+  uk: new Intl.PluralRules('uk-UA'),
+  en: new Intl.PluralRules('en-US'),
+};
+
+export function formatNumber(value: number, locale: Locale = getCurrentLocale()): string {
+  return formattersByLocale[locale].format(Math.round(value));
 }
 
-export function formatPricePerNight(price: number): string {
-  return interpolate(uk.rooms.pricePerNight, { price: formatNumberUk(price) });
+export function formatNumberUk(value: number, locale: Locale = getCurrentLocale()): string {
+  return formatNumber(value, locale);
 }
 
-export function formatFromPricePerNight(price: number | null): string {
+export function formatPricePerNight(price: number, locale: Locale = getCurrentLocale()): string {
+  const dict = getDictionary(locale);
+  return interpolate(dict.rooms.pricePerNight, { price: formatNumber(price, locale) });
+}
+
+export function formatFromPricePerNight(
+  price: number | null,
+  locale: Locale = getCurrentLocale(),
+): string {
+  const dict = getDictionary(locale);
   if (price === null || !Number.isFinite(price)) {
-    return uk.catalog.noPrice;
+    return dict.catalog.noPrice;
   }
-  return interpolate(uk.catalog.fromPrice, { price: formatNumberUk(price) });
+  return interpolate(dict.catalog.fromPrice, { price: formatNumber(price, locale) });
 }
 
-export function formatRoomTitle(roomType: string | undefined, roomNumber: string): string {
+export function formatRoomTitle(
+  roomType: string | undefined,
+  roomNumber: string,
+  locale: Locale = getCurrentLocale(),
+): string {
+  const dict = getDictionary(locale);
   const cleanType = roomType?.trim();
   if (!cleanType) {
-    return interpolate(uk.rooms.roomTitleWithoutType, { number: roomNumber });
+    return interpolate(dict.rooms.roomTitleWithoutType, { number: roomNumber });
   }
-  return interpolate(uk.rooms.roomTitleWithType, {
+  return interpolate(dict.rooms.roomTitleWithType, {
     type: cleanType,
     number: roomNumber,
   });
+}
+
+export function formatGuestOptionLabel(
+  count: number,
+  locale: Locale = getCurrentLocale(),
+): string {
+  const dict = getDictionary(locale);
+  const category = pluralRulesByLocale[locale].select(count);
+  const template =
+    category === 'one'
+      ? dict.booking.form.guestOne
+      : category === 'few'
+        ? dict.booking.form.guestFew
+        : dict.booking.form.guestMany;
+  return interpolate(template, { count });
 }
 
 /**
  * Preserves explicit `\n\n` paragraph breaks; if the description is a single long block,
  * splits it along sentence boundaries (`Intl.Segmenter`) into ~350–500 character paragraphs.
  */
-export function splitDescriptionParagraphs(text: string): string[] {
+export function splitDescriptionParagraphs(
+  text: string,
+  locale: Locale = getCurrentLocale(),
+): string[] {
   const trimmed = text.trim();
   if (!trimmed) return [];
 
@@ -59,7 +99,7 @@ export function splitDescriptionParagraphs(text: string): string[] {
     return [singleBlock];
   }
 
-  const segmenter = new SegmenterCtor('uk', { granularity: 'sentence' });
+  const segmenter = new SegmenterCtor(locale, { granularity: 'sentence' });
   const sentences = Array.from(segmenter.segment(singleBlock), (part) => part.segment.trim()).filter(
     Boolean,
   );

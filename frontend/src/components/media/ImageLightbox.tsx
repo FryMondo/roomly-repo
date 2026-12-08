@@ -1,6 +1,7 @@
 import { ChevronLeft, ChevronRight, X } from 'lucide-react';
 import { useEffect, useId, useRef, useState } from 'react';
-import { interpolate, uk } from '@/i18n';
+import { useLocale } from '@/context/LocaleContext';
+import { interpolate } from '@/i18n';
 import type { MediaImage } from '@/types';
 import { useNativeDialog } from './useNativeDialog';
 import styles from './ImageLightbox.module.css';
@@ -18,6 +19,7 @@ export function ImageLightbox({
   isOpen,
   onClose,
 }: ImageLightboxProps) {
+  const { t } = useLocale();
   const dialogRef = useRef<HTMLDialogElement>(null);
   const titleId = useId();
   const [currentIndex, setCurrentIndex] = useState(initialIndex);
@@ -61,12 +63,12 @@ export function ImageLightbox({
       <div className={styles.frame}>
         <header className={styles.header}>
           <h1 id={titleId} className={styles.title}>
-            {uk.hotel.gallery.lightboxTitle}
+            {t.hotel.gallery.lightboxTitle}
           </h1>
           <div className={styles.headerActions}>
             {images.length > 0 ? (
               <span className={styles.counter} aria-live="polite">
-                {interpolate(uk.hotel.gallery.counter, {
+                {interpolate(t.hotel.gallery.counter, {
                   current: currentIndex + 1,
                   total: images.length,
                 })}
@@ -76,7 +78,7 @@ export function ImageLightbox({
               type="button"
               className={styles.closeButton}
               onClick={onClose}
-              aria-label={uk.common.actions.close}
+              aria-label={t.common.actions.close}
               autoFocus
             >
               <X size={20} aria-hidden="true" />
@@ -92,7 +94,7 @@ export function ImageLightbox({
               onClick={() =>
                 setCurrentIndex((prev) => (prev - 1 + images.length) % images.length)
               }
-              aria-label={uk.common.actions.prevPhoto}
+              aria-label={t.common.actions.prevPhoto}
             >
               <ChevronLeft size={24} aria-hidden="true" />
             </button>
@@ -111,7 +113,7 @@ export function ImageLightbox({
               type="button"
               className={`${styles.navButton} ${styles.nextButton}`}
               onClick={() => setCurrentIndex((prev) => (prev + 1) % images.length)}
-              aria-label={uk.common.actions.nextPhoto}
+              aria-label={t.common.actions.nextPhoto}
             >
               <ChevronRight size={24} aria-hidden="true" />
             </button>
