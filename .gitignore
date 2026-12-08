@@ -26,7 +26,7 @@ infra/secrets/**/*.pem
 .DS_Store
 node_modules/
 # Root package.json is scripts-only (no deps) — ignore accidental lockfile.
-# backend/js/package-lock.json stays tracked.
+# backend/js/package-lock.json and frontend/package-lock.json stay tracked.
 /package-lock.json
 dist/
 build/

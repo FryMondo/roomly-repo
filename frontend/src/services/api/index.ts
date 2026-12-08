@@ -1,0 +1,12 @@
+import type { ServiceRegistry } from '@/services/contracts';
+import { authApiRepository } from './authApiRepository';
+import { bookingApiRepository } from './bookingApiRepository';
+import { hotelApiRepository } from './hotelApiRepository';
+import { roomApiRepository } from './roomApiRepository';
+
+export const apiServices: ServiceRegistry = {
+  hotels: hotelApiRepository,
+  rooms: roomApiRepository,
+  bookings: bookingApiRepository,
+  auth: authApiRepository,
+};
