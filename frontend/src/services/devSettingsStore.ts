@@ -7,7 +7,6 @@ const DEFAULT_SETTINGS: DevSettings = {
   dataSource: env.dataSource,
   delayMs: 250,
   scenario: 'normal',
-  demoRole: 'GUEST',
 };
 
 function readInitialSettings(): DevSettings {
@@ -27,13 +26,6 @@ function readInitialSettings(): DevSettings {
         parsed.scenario === 'unavailable'
           ? parsed.scenario
           : DEFAULT_SETTINGS.scenario,
-      demoRole:
-        parsed.demoRole === 'GUEST' ||
-        parsed.demoRole === 'CLIENT' ||
-        parsed.demoRole === 'HOTEL_STAFF' ||
-        parsed.demoRole === 'ADMIN'
-          ? parsed.demoRole
-          : DEFAULT_SETTINGS.demoRole,
     };
   } catch {
     return DEFAULT_SETTINGS;

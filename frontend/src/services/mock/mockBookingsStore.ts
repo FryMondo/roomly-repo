@@ -1,29 +1,18 @@
 import type { BookedPeriod, Booking } from '@/types';
+import { readJson, removeKey, writeJson } from './storage';
 
-const STORAGE_KEY = 'roomly_mock_bookings_v1';
+export const MOCK_BOOKINGS_STORAGE_KEY = 'roomly_mock_bookings_v1';
 
 function readAll(): Booking[] {
-  if (typeof window === 'undefined') return [];
-  try {
-    const raw = window.sessionStorage.getItem(STORAGE_KEY);
-    if (!raw) return [];
-    const parsed = JSON.parse(raw);
-    return Array.isArray(parsed) ? (parsed as Booking[]) : [];
-  } catch {
-    return [];
-  }
+  const parsed = readJson<unknown>(MOCK_BOOKINGS_STORAGE_KEY, []);
+  return Array.isArray(parsed) ? (parsed as Booking[]) : [];
 }
 
 function writeAll(bookings: Booking[]): void {
-  if (typeof window === 'undefined') return;
-  try {
-    window.sessionStorage.setItem(STORAGE_KEY, JSON.stringify(bookings));
-  } catch {
-    // Ignore storage errors in restricted environments
-  }
+  writeJson(MOCK_BOOKINGS_STORAGE_KEY, bookings);
 }
 
-export const sessionBookingsStore = {
+export const mockBookingsStore = {
   list(): Booking[] {
     return readAll();
   },
@@ -54,11 +43,6 @@ export const sessionBookingsStore = {
   },
 
   clear(): void {
-    if (typeof window === 'undefined') return;
-    try {
-      window.sessionStorage.removeItem(STORAGE_KEY);
-    } catch {
-      // Ignore
-    }
+    removeKey(MOCK_BOOKINGS_STORAGE_KEY);
   },
 };

@@ -4,17 +4,21 @@ import type {
   CreateBookingInput,
   Hotel,
   HotelCatalogItem,
+  HotelRatingSummary,
   HotelsQueryParams,
   PaginatedResult,
   Room,
   SignInInput,
   SignUpInput,
+  UpdateProfileInput,
   User,
 } from '@/types';
 
 export interface HotelRepository {
   listCatalog(params: HotelsQueryParams): Promise<PaginatedResult<HotelCatalogItem>>;
   getById(hotelId: string): Promise<Hotel>;
+  rateHotel(hotelId: string, score: number): Promise<HotelRatingSummary>;
+  getMyRating(hotelId: string): Promise<number | null>;
 }
 
 export interface RoomRepository {
@@ -34,6 +38,7 @@ export interface AuthRepository {
   signIn(input: SignInInput): Promise<AuthSession>;
   signUp(input: SignUpInput): Promise<AuthSession>;
   logout(): Promise<void>;
+  updateProfile(input: UpdateProfileInput): Promise<User>;
 }
 
 export interface ServiceRegistry {

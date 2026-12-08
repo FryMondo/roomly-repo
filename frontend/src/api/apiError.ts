@@ -3,9 +3,13 @@ import { getDictionary } from '@/i18n';
 export type ApiErrorCode =
   | 'BAD_REQUEST'
   | 'UNAUTHORIZED'
+  | 'INVALID_CREDENTIALS'
   | 'FORBIDDEN'
+  | 'USER_BLOCKED'
   | 'NOT_FOUND'
   | 'CONFLICT'
+  | 'EMAIL_TAKEN'
+  | 'PHONE_TAKEN'
   | 'VALIDATION_ERROR'
   | 'RATE_LIMITED'
   | 'SERVER_ERROR'

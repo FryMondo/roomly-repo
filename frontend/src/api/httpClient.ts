@@ -151,6 +151,14 @@ export class HttpClient {
   ): Promise<T> {
     return this.request<T>(path, { ...options, method: 'POST', body });
   }
+
+  patch<T>(
+    path: string,
+    body?: unknown,
+    options?: Omit<HttpRequestOptions, 'method' | 'body'>,
+  ): Promise<T> {
+    return this.request<T>(path, { ...options, method: 'PATCH', body });
+  }
 }
 
 export const httpClient = new HttpClient();

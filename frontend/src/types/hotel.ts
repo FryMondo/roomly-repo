@@ -79,6 +79,13 @@ export interface HotelsQueryParams extends RoomFilterParams {
   pageSize?: number;
 }
 
+export interface HotelRatingSummary {
+  hotelId: string;
+  rating?: number;
+  reviewsCount: number;
+  myScore: number | null;
+}
+
 export interface PaginatedResult<T> {
   items: T[];
   total: number;

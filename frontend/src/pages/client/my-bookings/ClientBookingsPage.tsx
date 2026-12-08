@@ -6,6 +6,7 @@ import { ErrorState } from '@/components/states/ErrorState';
 import { LoadingState } from '@/components/states/LoadingState';
 import { Badge } from '@/components/ui/Badge';
 import { Button } from '@/components/ui/Button';
+import { useAuth } from '@/context/AuthContext';
 import { useDevSettings } from '@/context/DevSettingsContext';
 import { useLocale } from '@/context/LocaleContext';
 import { getServices } from '@/services';
@@ -15,6 +16,7 @@ import { formatDateUk } from '@/utils/stayDates';
 import styles from '../ClientPages.module.css';
 
 export function ClientBookingsPage() {
+  const { user } = useAuth();
   const { settings } = useDevSettings();
   const { locale, t } = useLocale();
   const [bookings, setBookings] = useState<Booking[]>([]);
@@ -49,7 +51,7 @@ export function ClientBookingsPage() {
     return () => {
       cancelled = true;
     };
-  }, [settings.dataSource, settings.delayMs, settings.scenario, settings.demoRole, reloadKey]);
+  }, [settings.dataSource, settings.delayMs, settings.scenario, user?.id, reloadKey]);
 
   const handleCancel = async (bookingId: string) => {
     setBusyId(bookingId);

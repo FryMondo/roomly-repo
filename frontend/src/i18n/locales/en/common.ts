@@ -101,7 +101,9 @@ export const commonEn = {
     },
     role: 'Role (demo)',
     authenticatedRole: 'Authenticated role',
-    resetBookings: 'Reset mock bookings',
+    currentAccount: 'Current account: {account}',
+    resetAllData: 'Reset all demo data',
+    resetAllHint: 'Clear users, session, bookings, and ratings in localStorage and restore the initial state',
     quickRoutes: 'Quick routes',
     apiNotice: 'API mode: requests go to {baseUrl} with credentials: include.',
     prodAdminNotice:

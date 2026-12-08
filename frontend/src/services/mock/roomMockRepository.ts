@@ -4,14 +4,14 @@ import { MOCK_ROOMS } from '@/data/mockRooms';
 import type { RoomRepository } from '@/services/contracts';
 import type { Room } from '@/types';
 import { applyMockRuntime } from './runtime';
-import { sessionBookingsStore } from './sessionBookingsStore';
+import { mockBookingsStore } from './mockBookingsStore';
 
 function hydrateRoom(room: Room): Room {
   return {
     ...room,
     bookedPeriods: [
       ...room.bookedPeriods,
-      ...sessionBookingsStore.getBookedPeriodsForRoom(room.id),
+      ...mockBookingsStore.getBookedPeriodsForRoom(room.id),
     ],
   };
 }

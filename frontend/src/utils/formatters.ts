@@ -65,6 +65,21 @@ export function formatGuestOptionLabel(
   return interpolate(template, { count });
 }
 
+export function formatReviewsCount(
+  count: number,
+  locale: Locale = getCurrentLocale(),
+): string {
+  const dict = getDictionary(locale);
+  const category = pluralRulesByLocale[locale].select(count);
+  const template =
+    category === 'one'
+      ? dict.hotel.rating.countOne
+      : category === 'few'
+        ? dict.hotel.rating.countFew
+        : dict.hotel.rating.countMany;
+  return interpolate(template, { count: formatNumber(count, locale) });
+}
+
 /**
  * Preserves explicit `\n\n` paragraph breaks; if the description is a single long block,
  * splits it along sentence boundaries (`Intl.Segmenter`) into ~350–500 character paragraphs.

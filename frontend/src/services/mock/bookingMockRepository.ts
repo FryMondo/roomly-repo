@@ -3,17 +3,16 @@ import { MOCK_HOTELS } from '@/data/mockHotels';
 import { MOCK_ROOMS } from '@/data/mockRooms';
 import { getDictionary, interpolate } from '@/i18n';
 import type { BookingRepository } from '@/services/contracts';
-import { getDevSettings } from '@/services/devSettingsStore';
-import type { Booking, CreateBookingInput } from '@/types';
+import type { Booking, CreateBookingInput, User } from '@/types';
 import {
   countNights,
   findOverlappingPeriod,
   getTodayInTimezone,
   isValidIsoDate,
 } from '@/utils/stayDates';
-import { getMockUserIdForRole } from './authMockRepository';
+import { mockBookingsStore } from './mockBookingsStore';
+import { getSessionUser } from './mockUsersStore';
 import { applyMockRuntime } from './runtime';
-import { sessionBookingsStore } from './sessionBookingsStore';
 
 function createBookingId(): string {
   const randomSuffix = Math.random().toString(36).slice(2, 6).toUpperCase();
@@ -21,12 +20,12 @@ function createBookingId(): string {
   return `bk-${timestamp}-${randomSuffix.toLowerCase()}`;
 }
 
-function getCurrentMockActor() {
-  const { demoRole } = getDevSettings();
-  return {
-    demoRole,
-    userId: getMockUserIdForRole(demoRole),
-  };
+function requireActor(): User {
+  const user = getSessionUser();
+  if (!user) {
+    throw ApiError.fromStatus(401);
+  }
+  return user;
 }
 
 export const bookingMockRepository: BookingRepository = {
@@ -70,7 +69,7 @@ export const bookingMockRepository: BookingRepository = {
     // Availability periods are shared across all users regardless of actor isolation.
     const combinedPeriods = [
       ...room.bookedPeriods,
-      ...sessionBookingsStore.getBookedPeriodsForRoom(room.id),
+      ...mockBookingsStore.getBookedPeriodsForRoom(room.id),
     ];
 
     const conflict = findOverlappingPeriod(
@@ -82,10 +81,10 @@ export const bookingMockRepository: BookingRepository = {
       throw ApiError.fromStatus(409);
     }
 
+    const actor = requireActor();
     const nights = countNights(input.checkIn, input.checkOut);
     const id = createBookingId();
     const code = `RML-${id.slice(3).toUpperCase()}`;
-    const { userId } = getCurrentMockActor();
 
     const booking: Booking = {
       id,
@@ -95,7 +94,7 @@ export const bookingMockRepository: BookingRepository = {
       roomId: room.id,
       roomNumber: room.roomNumber,
       roomType: room.roomType,
-      userId,
+      userId: actor.id,
       checkIn: input.checkIn,
       checkOut: input.checkOut,
       guests: input.guests,
@@ -107,18 +106,18 @@ export const bookingMockRepository: BookingRepository = {
       createdAt: new Date().toISOString(),
     };
 
-    sessionBookingsStore.add(booking);
+    mockBookingsStore.add(booking);
     return booking;
   },
 
   async getById(bookingId: string): Promise<Booking> {
     await applyMockRuntime({ kind: 'read' });
-    const booking = sessionBookingsStore.getById(bookingId);
+    const actor = requireActor();
+    const booking = mockBookingsStore.getById(bookingId);
     if (!booking) {
       throw ApiError.fromStatus(404);
     }
-    const { demoRole, userId } = getCurrentMockActor();
-    if (demoRole !== 'ADMIN' && booking.userId !== userId) {
+    if (actor.role !== 'ADMIN' && booking.userId !== actor.id) {
       throw ApiError.fromStatus(403);
     }
     return booking;
@@ -126,24 +125,24 @@ export const bookingMockRepository: BookingRepository = {
 
   async listMyBookings(): Promise<Booking[]> {
     const { forceEmpty } = await applyMockRuntime({ kind: 'read', allowEmpty: true });
+    const actor = requireActor();
     if (forceEmpty) {
       return [];
     }
-    const { userId } = getCurrentMockActor();
-    return sessionBookingsStore.list().filter((item) => item.userId === userId);
+    return mockBookingsStore.list().filter((item) => item.userId === actor.id);
   },
 
   async cancel(bookingId: string): Promise<Booking> {
     await applyMockRuntime({ kind: 'write' });
-    const existing = sessionBookingsStore.getById(bookingId);
+    const actor = requireActor();
+    const existing = mockBookingsStore.getById(bookingId);
     if (!existing) {
       throw ApiError.fromStatus(404);
     }
-    const { demoRole, userId } = getCurrentMockActor();
-    if (demoRole !== 'ADMIN' && existing.userId !== userId) {
+    if (actor.role !== 'ADMIN' && existing.userId !== actor.id) {
       throw ApiError.fromStatus(403);
     }
-    const updated = sessionBookingsStore.updateStatus(bookingId, 'cancelled');
+    const updated = mockBookingsStore.updateStatus(bookingId, 'cancelled');
     if (!updated) {
       throw ApiError.fromStatus(404);
     }

@@ -58,7 +58,7 @@ export function AppRouter() {
         <Route
           path={ROUTES.booking}
           element={
-            <ProtectedRoute requiredRole="CLIENT" allowMockGuest>
+            <ProtectedRoute requiredRole="CLIENT">
               <BookingPage />
             </ProtectedRoute>
           }
@@ -66,7 +66,7 @@ export function AppRouter() {
         <Route
           path={ROUTES.bookingSuccess}
           element={
-            <ProtectedRoute requiredRole="CLIENT" allowMockGuest>
+            <ProtectedRoute requiredRole="CLIENT">
               <BookingSuccessPage />
             </ProtectedRoute>
           }

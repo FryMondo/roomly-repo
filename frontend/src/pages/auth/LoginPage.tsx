@@ -2,18 +2,17 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { useMemo, useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
-import { z } from 'zod';
 import { getUserErrorMessage } from '@/api/apiError';
 import { Button } from '@/components/ui/Button';
 import { useAuth } from '@/context/AuthContext';
 import { useDevSettings } from '@/context/DevSettingsContext';
 import { useLocale } from '@/context/LocaleContext';
+import { interpolate } from '@/i18n';
+import { DEMO_ACCOUNTS } from '@/services';
+import { createLoginSchema, type LoginFormValues } from '@/utils/authValidation';
+import { formatPhoneDisplay } from '@/utils/phone';
+import { sanitizeReturnTo } from '@/utils/returnTo';
 import styles from './AuthPage.module.css';
-
-interface LoginFormValues {
-  email: string;
-  password: string;
-}
 
 export function LoginPage() {
   const { signIn } = useAuth();
@@ -23,28 +22,26 @@ export function LoginPage() {
   const navigate = useNavigate();
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
 
-  const loginSchema = useMemo(
-    () =>
-      z.object({
-        email: z.string().trim().email(t.cabinets.auth.emailInvalid),
-        password: z.string().min(8, t.cabinets.auth.passwordMin),
-      }),
-    [t],
-  );
+  const loginSchema = useMemo(() => createLoginSchema(t), [t]);
 
   const rawReturnTo = searchParams.get('returnTo');
-  const returnTo = rawReturnTo && rawReturnTo.startsWith('/') ? rawReturnTo : '/hotels';
+  const returnTo = sanitizeReturnTo(rawReturnTo);
+  const hasReturnTo = Boolean(rawReturnTo);
+  const registerUrl = hasReturnTo
+    ? `/register?returnTo=${encodeURIComponent(returnTo)}`
+    : '/register';
 
   const {
     register,
     handleSubmit,
+    setValue,
     formState: { errors, isSubmitting },
   } = useForm<LoginFormValues>({
     resolver: zodResolver(loginSchema),
     mode: 'onBlur',
     defaultValues: {
-      email: settings.dataSource === 'mock' ? 'client@roomly.local' : '',
-      password: settings.dataSource === 'mock' ? 'secret123' : '',
+      identifier: '',
+      password: '',
     },
   });
 
@@ -58,10 +55,20 @@ export function LoginPage() {
     }
   };
 
+  const handlePickDemoAccount = (email: string, password: string) => {
+    setErrorMessage(null);
+    setValue('identifier', email, { shouldValidate: true });
+    setValue('password', password, { shouldValidate: true });
+  };
+
   return (
     <section className={styles.card}>
       <h1 className={styles.title}>{t.cabinets.auth.loginTitle}</h1>
       <p className={styles.subtitle}>{t.cabinets.auth.loginSubtitle}</p>
+
+      {hasReturnTo ? (
+        <p className={styles.infoBanner}>{t.cabinets.auth.returnToNotice}</p>
+      ) : null}
 
       {settings.dataSource === 'mock' ? (
         <p className={styles.demoNotice}>{t.cabinets.auth.demoNotice}</p>
@@ -75,16 +82,18 @@ export function LoginPage() {
 
       <form className={styles.form} onSubmit={handleSubmit(onSubmit)} noValidate>
         <label className={styles.field}>
-          <span>{t.cabinets.auth.emailLabel}</span>
+          <span>{t.cabinets.auth.identifierLabel}</span>
           <input
-            type="email"
-            autoComplete="email"
+            type="text"
+            inputMode="email"
+            autoComplete="username"
+            placeholder={t.cabinets.auth.identifierPlaceholder}
             className={styles.input}
-            aria-invalid={Boolean(errors.email)}
-            {...register('email')}
+            aria-invalid={Boolean(errors.identifier)}
+            {...register('identifier')}
           />
-          {errors.email ? (
-            <span className={styles.fieldError}>{errors.email.message}</span>
+          {errors.identifier ? (
+            <span className={styles.fieldError}>{errors.identifier.message}</span>
           ) : null}
         </label>
 
@@ -107,9 +116,39 @@ export function LoginPage() {
         </Button>
       </form>
 
+      {settings.dataSource === 'mock' ? (
+        <div className={styles.demoAccounts}>
+          <p className={styles.demoAccountsTitle}>{t.cabinets.auth.demoAccounts.title}</p>
+          <p className={styles.demoAccountsHint}>{t.cabinets.auth.demoAccounts.hint}</p>
+          <div className={styles.demoAccountList}>
+            {DEMO_ACCOUNTS.map((account) => (
+              <button
+                key={account.id}
+                type="button"
+                className={styles.demoAccountButton}
+                onClick={() => handlePickDemoAccount(account.email, account.password)}
+                aria-label={interpolate(t.cabinets.auth.demoAccounts.useAccount, {
+                  email: account.email,
+                })}
+              >
+                <span className={styles.demoAccountRole}>{t.common.roles[account.role]}</span>
+                <span className={styles.demoAccountCreds}>
+                  {account.email} · {formatPhoneDisplay(account.phone)}
+                </span>
+                <span className={styles.demoAccountPass}>
+                  {interpolate(t.cabinets.auth.demoAccounts.passwordLabel, {
+                    password: account.password,
+                  })}
+                </span>
+              </button>
+            ))}
+          </div>
+        </div>
+      ) : null}
+
       <p className={styles.footerText}>
         {t.cabinets.auth.noAccount}{' '}
-        <Link to="/register">{t.common.nav.signUp}</Link>
+        <Link to={registerUrl}>{t.common.nav.signUp}</Link>
       </p>
     </section>
   );

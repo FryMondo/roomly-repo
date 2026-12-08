@@ -22,7 +22,7 @@ import type {
   PaginatedResult,
   RoomFilterParams,
 } from '@/types';
-import { formatFromPricePerNight } from '@/utils/formatters';
+import { formatFromPricePerNight, formatReviewsCount } from '@/utils/formatters';
 import {
   buildCatalogSearchParams,
   buildRoomFilterQueryString,
@@ -338,7 +338,7 @@ export function HotelsCatalogPage() {
                               {hotel.reviewsCount !== undefined ? (
                                 <span className={styles.reviewsCount}>
                                   {interpolate(t.catalog.ratingReviews, {
-                                    count: hotel.reviewsCount,
+                                    count: formatReviewsCount(hotel.reviewsCount, locale),
                                   })}
                                 </span>
                               ) : null}
