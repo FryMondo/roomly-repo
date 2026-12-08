@@ -2,15 +2,27 @@ import type {
   AuthSession,
   Booking,
   CreateBookingInput,
+  CreateHotelInput,
+  CreateRoomInput,
   Hotel,
   HotelCatalogItem,
   HotelRatingSummary,
   HotelsQueryParams,
+  ManagerBooking,
+  ManagerBookingsQuery,
+  ManagerDashboardData,
+  ManagerGuestSummary,
+  ManagerHotelDetails,
+  ManagerHotelItem,
   PaginatedResult,
   Room,
+  RoomOperationalStatus,
   SignInInput,
   SignUpInput,
+  UpdateHotelInput,
+  UpdateHotelResult,
   UpdateProfileInput,
+  UpdateRoomInput,
   User,
 } from '@/types';
 
@@ -41,9 +53,40 @@ export interface AuthRepository {
   updateProfile(input: UpdateProfileInput): Promise<User>;
 }
 
+export interface ManagerRepository {
+  listManagerDashboard(managerId: string): Promise<ManagerDashboardData>;
+  listManagerHotels(managerId: string): Promise<ManagerHotelItem[]>;
+  getManagerHotel(managerId: string, hotelId: string): Promise<ManagerHotelDetails>;
+  createHotel(managerId: string, input: CreateHotelInput): Promise<Hotel>;
+  updateHotel(managerId: string, hotelId: string, input: UpdateHotelInput): Promise<UpdateHotelResult>;
+  listManagerRooms(managerId: string, hotelId: string): Promise<Room[]>;
+  createRoom(managerId: string, hotelId: string, input: CreateRoomInput): Promise<Room>;
+  updateRoom(
+    managerId: string,
+    hotelId: string,
+    roomId: string,
+    input: UpdateRoomInput,
+  ): Promise<Room>;
+  toggleRoomMaintenance(
+    managerId: string,
+    hotelId: string,
+    roomId: string,
+    nextStatus?: RoomOperationalStatus,
+  ): Promise<Room>;
+  listManagerBookings(
+    managerId: string,
+    query?: ManagerBookingsQuery,
+  ): Promise<ManagerBooking[]>;
+  getManagerBooking(managerId: string, bookingId: string): Promise<ManagerBooking>;
+  confirmBooking(managerId: string, bookingId: string): Promise<ManagerBooking>;
+  cancelManagerBooking(managerId: string, bookingId: string): Promise<ManagerBooking>;
+  listManagerGuests(managerId: string, search?: string): Promise<ManagerGuestSummary[]>;
+}
+
 export interface ServiceRegistry {
   hotels: HotelRepository;
   rooms: RoomRepository;
   bookings: BookingRepository;
   auth: AuthRepository;
+  manager: ManagerRepository;
 }

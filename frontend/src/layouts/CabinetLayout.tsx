@@ -1,11 +1,12 @@
 import { ArrowLeft, ShieldCheck } from 'lucide-react';
-import { Link, NavLink, Outlet, useParams } from 'react-router-dom';
+import { Link, NavLink, Outlet, useLocation, useParams } from 'react-router-dom';
 import { ROUTES, getAdminManagerCabinetPath } from '@/app/routes';
 import { DevToolbar } from '@/components/dev/DevToolbar';
 import { Badge } from '@/components/ui/Badge';
 import { useLocale } from '@/context/LocaleContext';
 import { getManagerDisplayName, getMockManagerById } from '@/data/mockManagers';
 import { interpolate } from '@/i18n';
+import { findById as findMockUserById } from '@/services/mock/mockUsersStore';
 import { SiteFooter } from './SiteFooter';
 import { SiteHeader } from './SiteHeader';
 import styles from './Layout.module.css';
@@ -15,6 +16,7 @@ export type CabinetSection = 'client' | 'manager' | 'admin';
 interface NavItem {
   to: string;
   label: string;
+  match?: (pathname: string) => boolean;
 }
 
 interface CabinetLayoutProps {
@@ -25,13 +27,18 @@ interface CabinetLayoutProps {
 export function CabinetLayout({ section, adminManagerContext = false }: CabinetLayoutProps) {
   const { locale, t } = useLocale();
   const { managerId } = useParams<{ managerId?: string }>();
+  const { pathname } = useLocation();
 
   const isManagerContext = section === 'manager' && adminManagerContext && Boolean(managerId);
   const targetManager = isManagerContext ? getMockManagerById(managerId) : undefined;
+  const fallbackUser = isManagerContext && !targetManager && managerId
+    ? findMockUserById(managerId)
+    : undefined;
   const managerDisplayName = isManagerContext
     ? targetManager
       ? getManagerDisplayName(targetManager, locale)
-      : interpolate(t.cabinets.manager.adminContext.unknownManager, {
+      : fallbackUser?.fullName || fallbackUser?.email ||
+        interpolate(t.cabinets.manager.adminContext.unknownManager, {
           id: managerId ?? '',
         })
     : '';
@@ -40,6 +47,9 @@ export function CabinetLayout({ section, adminManagerContext = false }: CabinetL
     isManagerContext && managerId
       ? getAdminManagerCabinetPath(managerId, subPath)
       : `/manager/${subPath}`;
+
+  const hotelsBase = managerLink('hotels');
+  const createHotelPath = managerLink('hotels/new');
 
   const navBySection: Record<CabinetSection, { title: string; badge?: string; items: NavItem[] }> = {
     client: {
@@ -54,8 +64,14 @@ export function CabinetLayout({ section, adminManagerContext = false }: CabinetL
       badge: t.cabinets.manager.roleBadge,
       items: [
         { to: managerLink('dashboard'), label: t.cabinets.manager.nav.dashboard },
-        { to: managerLink('hotels'), label: t.cabinets.manager.nav.hotels },
-        { to: managerLink('hotels/new'), label: t.cabinets.manager.nav.createHotel },
+        {
+          to: hotelsBase,
+          label: t.cabinets.manager.nav.hotels,
+          match: (currentPath) =>
+            (currentPath === hotelsBase || currentPath.startsWith(`${hotelsBase}/`)) &&
+            currentPath !== createHotelPath,
+        },
+        { to: createHotelPath, label: t.cabinets.manager.nav.createHotel },
         { to: managerLink('bookings'), label: t.cabinets.manager.nav.bookings },
         { to: managerLink('guests'), label: t.cabinets.manager.nav.guests },
       ],
@@ -109,9 +125,10 @@ export function CabinetLayout({ section, adminManagerContext = false }: CabinetL
                   <NavLink
                     key={item.to}
                     to={item.to}
-                    className={({ isActive }) =>
-                      `${styles.sidebarLink} ${isActive ? styles.sidebarLinkActive : ''}`
-                    }
+                    className={({ isActive }) => {
+                      const active = item.match ? item.match(pathname) : isActive;
+                      return `${styles.sidebarLink} ${active ? styles.sidebarLinkActive : ''}`;
+                    }}
                   >
                     {item.label}
                   </NavLink>

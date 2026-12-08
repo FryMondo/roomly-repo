@@ -9,7 +9,17 @@ import { BookingSuccessPage } from '@/pages/client/booking-success/BookingSucces
 import { ClientBookingDetailsPage } from '@/pages/client/booking-details/ClientBookingDetailsPage';
 import { ClientBookingsPage } from '@/pages/client/my-bookings/ClientBookingsPage';
 import { ClientProfilePage } from '@/pages/client/profile/ClientProfilePage';
-import { ManagerScaffoldPage } from '@/pages/manager/ManagerScaffoldPage';
+import { ManagerBookingDetailsPage } from '@/pages/manager/booking-details/ManagerBookingDetailsPage';
+import { ManagerBookingsPage } from '@/pages/manager/bookings/ManagerBookingsPage';
+import { ManagerDashboardPage } from '@/pages/manager/dashboard/ManagerDashboardPage';
+import { ManagerGuestsPage } from '@/pages/manager/guests/ManagerGuestsPage';
+import { ManagerHotelDetailsPage } from '@/pages/manager/hotel-details/ManagerHotelDetailsPage';
+import { ManagerCreateHotelPage } from '@/pages/manager/hotel-form/ManagerCreateHotelPage';
+import { ManagerEditHotelPage } from '@/pages/manager/hotel-form/ManagerEditHotelPage';
+import { ManagerHotelsPage } from '@/pages/manager/hotels/ManagerHotelsPage';
+import { ManagerCreateRoomPage } from '@/pages/manager/room-form/ManagerCreateRoomPage';
+import { ManagerEditRoomPage } from '@/pages/manager/room-form/ManagerEditRoomPage';
+import { ManagerRoomsPage } from '@/pages/manager/rooms/ManagerRoomsPage';
 import { HotelDetailsPage } from '@/pages/public/hotel-details/HotelDetailsPage';
 import { HotelsCatalogPage } from '@/pages/public/hotels-catalog/HotelsCatalogPage';
 import { RoomsComparisonPage } from '@/pages/public/rooms-comparison/RoomsComparisonPage';
@@ -24,20 +34,17 @@ function renderManagerSubRoutes() {
   return (
     <>
       <Route index element={<Navigate to="dashboard" replace />} />
-      <Route path="dashboard" element={<ManagerScaffoldPage pageKey="dashboard" />} />
-      <Route path="hotels" element={<ManagerScaffoldPage pageKey="hotels" />} />
-      <Route path="hotels/new" element={<ManagerScaffoldPage pageKey="createHotel" />} />
-      <Route path="hotels/:hotelId" element={<ManagerScaffoldPage pageKey="hotelDetails" />} />
-      <Route path="hotels/:hotelId/edit" element={<ManagerScaffoldPage pageKey="editHotel" />} />
-      <Route path="hotels/:hotelId/rooms" element={<ManagerScaffoldPage pageKey="rooms" />} />
-      <Route path="hotels/:hotelId/rooms/new" element={<ManagerScaffoldPage pageKey="createRoom" />} />
-      <Route
-        path="hotels/:hotelId/rooms/:roomId/edit"
-        element={<ManagerScaffoldPage pageKey="editRoom" />}
-      />
-      <Route path="bookings" element={<ManagerScaffoldPage pageKey="bookings" />} />
-      <Route path="bookings/:bookingId" element={<ManagerScaffoldPage pageKey="bookingDetails" />} />
-      <Route path="guests" element={<ManagerScaffoldPage pageKey="guests" />} />
+      <Route path="dashboard" element={<ManagerDashboardPage />} />
+      <Route path="hotels" element={<ManagerHotelsPage />} />
+      <Route path="hotels/new" element={<ManagerCreateHotelPage />} />
+      <Route path="hotels/:hotelId" element={<ManagerHotelDetailsPage />} />
+      <Route path="hotels/:hotelId/edit" element={<ManagerEditHotelPage />} />
+      <Route path="hotels/:hotelId/rooms" element={<ManagerRoomsPage />} />
+      <Route path="hotels/:hotelId/rooms/new" element={<ManagerCreateRoomPage />} />
+      <Route path="hotels/:hotelId/rooms/:roomId/edit" element={<ManagerEditRoomPage />} />
+      <Route path="bookings" element={<ManagerBookingsPage />} />
+      <Route path="bookings/:bookingId" element={<ManagerBookingDetailsPage />} />
+      <Route path="guests" element={<ManagerGuestsPage />} />
     </>
   );
 }

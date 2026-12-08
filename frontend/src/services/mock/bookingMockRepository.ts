@@ -1,6 +1,4 @@
 import { ApiError } from '@/api/apiError';
-import { MOCK_HOTELS } from '@/data/mockHotels';
-import { MOCK_ROOMS } from '@/data/mockRooms';
 import { getDictionary, interpolate } from '@/i18n';
 import type { BookingRepository } from '@/services/contracts';
 import type { Booking, CreateBookingInput, User } from '@/types';
@@ -11,6 +9,8 @@ import {
   isValidIsoDate,
 } from '@/utils/stayDates';
 import { mockBookingsStore } from './mockBookingsStore';
+import { mockHotelsStore } from './mockHotelsStore';
+import { mockRoomsStore } from './mockRoomsStore';
 import { getSessionUser } from './mockUsersStore';
 import { applyMockRuntime } from './runtime';
 
@@ -33,12 +33,15 @@ export const bookingMockRepository: BookingRepository = {
     await applyMockRuntime({ kind: 'write' });
     const dict = getDictionary();
 
-    const hotel = MOCK_HOTELS.find((item) => item.id === input.hotelId);
-    const room = MOCK_ROOMS.find(
-      (item) => item.id === input.roomId && item.hotelId === input.hotelId,
-    );
+    const hotel = mockHotelsStore.getById(input.hotelId);
+    const room = mockRoomsStore.getById(input.roomId);
 
-    if (!hotel || !room) {
+    if (
+      !hotel ||
+      (hotel.moderationStatus ?? 'approved') !== 'approved' ||
+      !room ||
+      room.hotelId !== hotel.id
+    ) {
       throw ApiError.fromStatus(404);
     }
 

@@ -48,6 +48,22 @@ export const DEMO_ACCOUNTS: readonly DemoAccountInfo[] = [
     fullName: 'Тарас Мельник',
   },
   {
+    id: '44444444-4444-4444-8444-444444444444',
+    role: 'HOTEL_STAFF',
+    email: 'nataliia.bondar@roomly.local',
+    phone: '+380674128890',
+    password: 'Manager123!',
+    fullName: 'Наталія Бондар',
+  },
+  {
+    id: '55555555-5555-4555-8555-555555555555',
+    role: 'HOTEL_STAFF',
+    email: 'oleksii.hnatiuk@roomly.local',
+    phone: '+380932051477',
+    password: 'Manager123!',
+    fullName: 'Олексій Гнатюк',
+  },
+  {
     id: '33333333-3333-4333-8333-333333333333',
     role: 'ADMIN',
     email: 'admin@roomly.local',
@@ -57,8 +73,28 @@ export const DEMO_ACCOUNTS: readonly DemoAccountInfo[] = [
   },
 ] as const;
 
+const EXTRA_SEED_CLIENTS: readonly (DemoAccountInfo & { telegram?: string })[] = [
+  {
+    id: '66666666-6666-4666-8666-666666666666',
+    role: 'CLIENT',
+    email: 'dmytro.petrenko@roomly.local',
+    phone: '+380663334455',
+    password: 'Client123!',
+    fullName: 'Дмитро Петренко',
+    telegram: '@dmytro_petrenko',
+  },
+  {
+    id: '77777777-7777-4777-8777-777777777777',
+    role: 'CLIENT',
+    email: 'mariia.lysenko@roomly.local',
+    phone: '+380975556677',
+    password: 'Client123!',
+    fullName: 'Марія Лисенко',
+  },
+] as const;
+
 function buildSeedRecords(): MockUserRecord[] {
-  return DEMO_ACCOUNTS.map((account) => ({
+  const demoRecords = DEMO_ACCOUNTS.map((account) => ({
     id: account.id,
     role: account.role,
     email: account.email,
@@ -69,6 +105,21 @@ function buildSeedRecords(): MockUserRecord[] {
     createdAt: SEED_TIMESTAMP,
     updatedAt: SEED_TIMESTAMP,
   }));
+
+  const extraClientRecords = EXTRA_SEED_CLIENTS.map((account) => ({
+    id: account.id,
+    role: account.role,
+    email: account.email,
+    phone: account.phone,
+    fullName: account.fullName,
+    telegram: account.telegram,
+    password: account.password,
+    isBlocked: false,
+    createdAt: SEED_TIMESTAMP,
+    updatedAt: SEED_TIMESTAMP,
+  }));
+
+  return [...demoRecords, ...extraClientRecords];
 }
 
 function readUsers(): MockUserRecord[] {
