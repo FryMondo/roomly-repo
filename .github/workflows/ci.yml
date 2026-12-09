@@ -1,0 +1,158 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  frontend:
+    name: Frontend (Typecheck, Test, Build)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Typecheck
+        run: npm run typecheck
+
+      - name: Run unit and contract tests
+        run: npm run test
+
+      - name: Build production bundle
+        run: npm run build
+
+  backend-js:
+    name: Backend JS (Jest)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: backend/js
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: backend/js/package-lock.json
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Generate gRPC TypeScript contracts
+        run: npm run proto:gen
+
+      - name: Run Jest tests
+        run: npm test
+
+  backend-hotel-service:
+    name: Backend Python — hotel-service (pytest)
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_USER: roomly
+          POSTGRES_PASSWORD: roomly
+          POSTGRES_DB: hotel_db_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U roomly -d hotel_db_test"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+    env:
+      POSTGRES_HOST: localhost
+      POSTGRES_PORT: 5432
+      POSTGRES_USER: roomly
+      POSTGRES_PASSWORD: roomly
+      HOTEL_DB_NAME: hotel_db_test
+    defaults:
+      run:
+        working-directory: backend/python/hotel-service
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Python 3.12
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+          cache: pip
+          cache-dependency-path: backend/python/hotel-service/requirements.txt
+
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt
+
+      - name: Run pytest
+        run: pytest -v
+
+  backend-booking-service:
+    name: Backend Python — booking-service (pytest)
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_USER: roomly
+          POSTGRES_PASSWORD: roomly
+          POSTGRES_DB: booking_db_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U roomly -d booking_db_test"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+    env:
+      POSTGRES_HOST: localhost
+      POSTGRES_PORT: 5432
+      POSTGRES_USER: roomly
+      POSTGRES_PASSWORD: roomly
+      BOOKING_DB_NAME: booking_db_test
+      HOTEL_SERVICE_URL: http://localhost:8000
+    defaults:
+      run:
+        working-directory: backend/python/booking-service
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Python 3.12
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+          cache: pip
+          cache-dependency-path: backend/python/booking-service/requirements.txt
+
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt
+
+      - name: Run pytest
+        run: pytest -v
