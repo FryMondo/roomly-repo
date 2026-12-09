@@ -12,17 +12,20 @@ export interface BookedPeriod {
   checkOut: string;
 }
 
-export type RoomAmenityKey =
-  | 'airConditioning'
-  | 'tv'
-  | 'balcony'
-  | 'minibar'
-  | 'privateBathroom'
-  | 'workDesk'
-  | 'safe'
-  | 'hairdryer'
-  | 'coffeeMaker'
-  | 'soundproofing';
+export const ROOM_AMENITY_KEYS = [
+  'airConditioning',
+  'tv',
+  'balcony',
+  'minibar',
+  'privateBathroom',
+  'workDesk',
+  'safe',
+  'hairdryer',
+  'coffeeMaker',
+  'soundproofing',
+] as const;
+
+export type RoomAmenityKey = (typeof ROOM_AMENITY_KEYS)[number];
 
 export type RoomAmenities = Record<RoomAmenityKey, boolean>;
 

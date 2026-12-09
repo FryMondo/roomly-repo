@@ -20,11 +20,16 @@ export const catalogUk = {
   datesHint: 'Показуємо номери, де у вказаному вікні є хоча б одна вільна ніч.',
   dateRangeInvalid: 'Дата виїзду має бути пізнішою за дату заїзду.',
   clearDates: 'Очистити дати',
+  minRatingLabel: 'Мінімальний рейтинг',
+  minRatingAny: 'Будь-який рейтинг',
+  minRatingOption: 'Від {rating} ★',
+  minRatingHint: 'Фільтрує готелі за актуальним середнім рейтингом.',
   resetFilters: 'Скинути фільтри',
   sortLabel: 'Сортування',
   sortOptions: {
     price_asc: 'Ціна: від нижчої',
     price_desc: 'Ціна: від вищої',
+    rating_desc: 'Рейтинг: від вищого',
     name_asc: 'Назва: А → Я',
     name_desc: 'Назва: Я → А',
   },
@@ -38,7 +43,7 @@ export const catalogUk = {
   emptyNoHotelsDescription: 'Наразі в системі ще немає опублікованих готелів.',
   emptyNoMatchesTitle: 'За вашим запитом готелів не знайдено',
   emptyNoMatchesDescription:
-    'Спробуйте змінити пошуковий запит або скинути фільтри за ціною, гостями, типом номера чи датами.',
+    'Спробуйте змінити пошуковий запит або скинути фільтри за ціною, гостями, типом номера, датами чи рейтингом.',
   roomTypes: {
     Standard: 'Standard',
     Deluxe: 'Deluxe',

@@ -2,9 +2,11 @@ import {
   ArrowLeft,
   CalendarClock,
   ImageOff,
+  Scale,
   SlidersHorizontal,
   Users,
   Wrench,
+  X,
 } from 'lucide-react';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Link, useParams, useSearchParams } from 'react-router-dom';
@@ -20,6 +22,7 @@ import { Button } from '@/components/ui/Button';
 import { Pagination } from '@/components/ui/Pagination';
 import { useDevSettings } from '@/context/DevSettingsContext';
 import { useLocale } from '@/context/LocaleContext';
+import { useRoomComparison } from '@/context/RoomComparisonContext';
 import { interpolate } from '@/i18n';
 import { getServices } from '@/services';
 import type { Hotel, Room, RoomFilterParams } from '@/types';
@@ -41,6 +44,15 @@ export function RoomsPage() {
   const [searchParams, setSearchParams] = useSearchParams();
   const { settings } = useDevSettings();
   const { locale, t } = useLocale();
+  const {
+    maxRooms,
+    getSelectedRoomIds,
+    isRoomSelected,
+    isLimitReached,
+    toggleRoom,
+    removeRoom,
+    clearHotel,
+  } = useRoomComparison();
 
   const [hotel, setHotel] = useState<Hotel | null>(null);
   const [rooms, setRooms] = useState<Room[]>([]);
@@ -143,6 +155,24 @@ export function RoomsPage() {
     return filteredRooms.slice(start, start + ROOMS_PAGE_SIZE);
   }, [filteredRooms, safePage]);
 
+  const selectedRoomIds = getSelectedRoomIds(hotelId);
+  const comparedRooms = useMemo(() => {
+    if (selectedRoomIds.length === 0 || rooms.length === 0) return [];
+    const byId = new Map(rooms.map((room) => [room.id, room]));
+    return selectedRoomIds
+      .map((id) => byId.get(id))
+      .filter((room): room is Room => room !== undefined);
+  }, [selectedRoomIds, rooms]);
+
+  const limitReached = isLimitReached(hotelId);
+  const compareLimitTooltip = interpolate(t.rooms.comparison.limitTooltip, { max: maxRooms });
+  const compareUrl =
+    comparedRooms.length >= 2
+      ? `/hotels/${hotelId}/rooms/compare?ids=${comparedRooms
+          .map((room) => encodeURIComponent(room.id))
+          .join(',')}`
+      : '';
+
   if (isLoading) {
     return <LoadingState />;
   }
@@ -173,7 +203,9 @@ export function RoomsPage() {
   const backToHotelUrl = `/hotels/${hotel.id}${filterQueryString}`;
 
   return (
-    <div className={styles.page}>
+    <div
+      className={`${styles.page} ${comparedRooms.length > 0 ? styles.pageWithCompareBar : ''}`}
+    >
       <div className={styles.topNav}>
         <Link to={backToHotelUrl} className={styles.backLink}>
           <ArrowLeft size={16} aria-hidden="true" />
@@ -255,9 +287,14 @@ export function RoomsPage() {
                     const activeBookedPeriods = getActiveOrUpcomingPeriods(room.bookedPeriods);
                     const isMaintenance = room.operationalStatus === 'maintenance';
                     const roomTitle = formatRoomTitle(room.roomType, room.roomNumber, locale);
+                    const isCompared = isRoomSelected(hotelId, room.id);
+                    const isCompareDisabled = !isCompared && limitReached;
 
                     return (
-                      <article key={room.id} className={styles.card}>
+                      <article
+                        key={room.id}
+                        className={`${styles.card} ${isCompared ? styles.cardCompared : ''}`}
+                      >
                         <div
                           className={styles.cardMainClickArea}
                           onClick={() => setSelectedRoom(room)}
@@ -323,9 +360,35 @@ export function RoomsPage() {
                           <span className={styles.price}>
                             {formatPricePerNight(room.pricePerNight, locale)}
                           </span>
-                          <Button variant="primary" onClick={() => setSelectedRoom(room)}>
-                            {t.common.actions.details}
-                          </Button>
+                          <div className={styles.cardActions}>
+                            <Button
+                              variant="primary"
+                              fullWidth
+                              onClick={() => setSelectedRoom(room)}
+                            >
+                              {t.common.actions.details}
+                            </Button>
+                            <button
+                              type="button"
+                              className={`${styles.compareButton} ${isCompared ? styles.compareButtonActive : ''}`}
+                              aria-pressed={isCompared}
+                              disabled={isCompareDisabled}
+                              title={isCompareDisabled ? compareLimitTooltip : undefined}
+                              aria-label={isCompareDisabled ? compareLimitTooltip : undefined}
+                              onClick={() => toggleRoom(hotelId, room.id)}
+                            >
+                              <Scale size={15} aria-hidden="true" />
+                              <span>
+                                {isCompared
+                                  ? t.rooms.comparison.inComparisonButton
+                                  : isCompareDisabled
+                                    ? interpolate(t.rooms.comparison.limitReachedButton, {
+                                        max: maxRooms,
+                                      })
+                                    : t.rooms.comparison.compareButton}
+                              </span>
+                            </button>
+                          </div>
                         </div>
                       </article>
                     );
@@ -342,6 +405,84 @@ export function RoomsPage() {
           </section>
         </div>
       )}
+
+      {comparedRooms.length > 0 ? (
+        <aside
+          className={styles.compareBar}
+          role="region"
+          aria-label={t.rooms.comparison.barAria}
+        >
+          <div className={styles.compareBarInfo}>
+            <div className={styles.compareBarHeader}>
+              <span className={styles.compareBarTitle}>
+                <Scale size={16} aria-hidden="true" />
+                <span>
+                  {interpolate(t.rooms.comparison.barTitle, {
+                    count: comparedRooms.length,
+                    max: maxRooms,
+                  })}
+                </span>
+              </span>
+              {comparedRooms.length < 2 ? (
+                <span className={styles.compareBarHint}>
+                  {t.rooms.comparison.barHintNeedTwo}
+                </span>
+              ) : null}
+            </div>
+
+            <ul className={styles.compareChips}>
+              {comparedRooms.map((room) => {
+                const chipTitle = formatRoomTitle(room.roomType, room.roomNumber, locale);
+                return (
+                  <li key={room.id} className={styles.compareChip}>
+                    <span className={styles.compareChipLabel}>{chipTitle}</span>
+                    <button
+                      type="button"
+                      className={styles.compareChipRemove}
+                      onClick={() => removeRoom(hotelId, room.id)}
+                      aria-label={interpolate(t.rooms.comparison.removeRoomAria, {
+                        roomTitle: chipTitle,
+                      })}
+                    >
+                      <X size={13} aria-hidden="true" />
+                    </button>
+                  </li>
+                );
+              })}
+            </ul>
+          </div>
+
+          <div className={styles.compareBarActions}>
+            <Button variant="ghost" size="sm" onClick={() => clearHotel(hotelId)}>
+              {t.rooms.comparison.clearAll}
+            </Button>
+            {comparedRooms.length >= 2 ? (
+              <Link to={compareUrl} className={styles.compareBarCta}>
+                <Scale size={15} aria-hidden="true" />
+                <span>
+                  {interpolate(t.rooms.comparison.compareAction, {
+                    count: comparedRooms.length,
+                  })}
+                </span>
+              </Link>
+            ) : (
+              <button
+                type="button"
+                className={styles.compareBarCtaDisabled}
+                disabled
+                title={t.rooms.comparison.barHintNeedTwo}
+              >
+                <Scale size={15} aria-hidden="true" />
+                <span>
+                  {interpolate(t.rooms.comparison.compareAction, {
+                    count: comparedRooms.length,
+                  })}
+                </span>
+              </button>
+            )}
+          </div>
+        </aside>
+      ) : null}
 
       <RoomDetailsModal
         hotelId={hotel.id}

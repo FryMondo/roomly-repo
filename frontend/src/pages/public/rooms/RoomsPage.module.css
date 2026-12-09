@@ -4,6 +4,10 @@
   gap: var(--space-5);
 }
 
+.pageWithCompareBar {
+  padding-bottom: 8.5rem;
+}
+
 .topNav {
   display: flex;
 }
@@ -110,7 +114,7 @@
 
 .card {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) 208px;
+  grid-template-columns: minmax(0, 1fr) 224px;
   background-color: var(--color-surface);
   border: 1px solid var(--color-border);
   border-radius: var(--radius-xl);
@@ -119,6 +123,10 @@
   transition:
     border-color var(--duration-normal) var(--ease-out),
     box-shadow var(--duration-normal) var(--ease-out);
+}
+
+.cardCompared {
+  border-color: var(--color-brand);
 }
 
 .card:hover {
@@ -222,9 +230,198 @@
   background-color: var(--color-surface-subtle);
   display: flex;
   flex-direction: column;
-  align-items: flex-end;
+  align-items: stretch;
   justify-content: space-between;
   gap: var(--space-3);
+}
+
+.cardActions {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.compareButton {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
+  width: 100%;
+  min-height: 2.3rem;
+  padding: 0.45rem 0.75rem;
+  border: 1px solid var(--color-border-strong);
+  border-radius: var(--radius-md);
+  background-color: var(--color-surface);
+  color: var(--color-text);
+  font-size: var(--text-xs);
+  font-weight: 600;
+  cursor: pointer;
+  transition:
+    background-color var(--duration-fast) var(--ease-out),
+    border-color var(--duration-fast) var(--ease-out),
+    color var(--duration-fast) var(--ease-out);
+}
+
+.compareButton:hover:not(:disabled) {
+  border-color: var(--color-brand);
+  background-color: var(--color-brand-soft);
+  color: var(--color-brand);
+}
+
+.compareButtonActive {
+  border-color: var(--color-brand);
+  background-color: var(--color-brand-soft);
+  color: var(--color-brand);
+}
+
+.compareButton:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.compareBar {
+  position: fixed;
+  left: max(var(--space-4), calc(50% - var(--container-max) / 2));
+  bottom: var(--space-4);
+  z-index: 42;
+  width: min(820px, calc(100vw - 21rem));
+  padding: var(--space-3) var(--space-4);
+  border: 1px solid var(--color-border-strong);
+  border-radius: var(--radius-xl);
+  background-color: var(--color-surface-glass);
+  backdrop-filter: blur(12px);
+  box-shadow: var(--shadow-lg);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-4);
+}
+
+.compareBarInfo {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  min-width: 0;
+  flex: 1 1 auto;
+}
+
+.compareBarHeader {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.compareBarTitle {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  font-size: var(--text-xs);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  color: var(--color-brand);
+}
+
+.compareBarHint {
+  font-size: var(--text-xs);
+  color: var(--color-text-muted);
+}
+
+.compareChips {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+.compareChip {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  max-width: 100%;
+  padding: 0.25rem 0.35rem 0.25rem 0.65rem;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-full);
+  background-color: var(--color-surface);
+  font-size: var(--text-xs);
+  font-weight: 600;
+  color: var(--color-text);
+}
+
+.compareChipLabel {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  max-width: 180px;
+}
+
+.compareChipRemove {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 1.35rem;
+  height: 1.35rem;
+  border: none;
+  border-radius: var(--radius-full);
+  background: transparent;
+  color: var(--color-text-muted);
+  cursor: pointer;
+  transition:
+    background-color var(--duration-fast) var(--ease-out),
+    color var(--duration-fast) var(--ease-out);
+}
+
+.compareChipRemove:hover {
+  background-color: var(--color-danger-bg);
+  color: var(--color-danger);
+}
+
+.compareBarActions {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  flex-shrink: 0;
+}
+
+.compareBarCta,
+.compareBarCtaDisabled {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
+  min-height: 2.35rem;
+  padding: 0.45rem 1rem;
+  border: none;
+  border-radius: var(--radius-md);
+  font-size: var(--text-sm);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  text-decoration: none;
+}
+
+.compareBarCta {
+  background-color: var(--color-brand);
+  color: var(--color-brand-text);
+  box-shadow: var(--shadow-sm);
+  transition:
+    background-color var(--duration-fast) var(--ease-out),
+    box-shadow var(--duration-fast) var(--ease-out);
+}
+
+.compareBarCta:hover {
+  background-color: var(--color-brand-hover);
+  box-shadow: var(--shadow-md);
+}
+
+.compareBarCtaDisabled {
+  background-color: var(--color-surface-subtle);
+  border: 1px solid var(--color-border-strong);
+  color: var(--color-text-muted);
+  opacity: 0.7;
+  cursor: not-allowed;
 }
 
 .price {
@@ -245,6 +442,26 @@
   font-size: var(--text-sm);
   font-weight: 600;
   text-decoration: none;
+}
+
+@media (max-width: 1080px) {
+  .compareBar {
+    left: var(--space-3);
+    right: var(--space-3);
+    bottom: 4.25rem;
+    width: auto;
+    flex-direction: column;
+    align-items: stretch;
+    gap: var(--space-3);
+  }
+
+  .compareBarActions {
+    justify-content: flex-end;
+  }
+
+  .pageWithCompareBar {
+    padding-bottom: 13.5rem;
+  }
 }
 
 @media (max-width: 960px) {
@@ -282,7 +499,19 @@
     border-left: none;
     border-top: 1px solid var(--color-border);
     flex-direction: row;
+    flex-wrap: wrap;
     align-items: center;
+    justify-content: space-between;
+  }
+
+  .cardActions {
+    flex-direction: row;
+    flex-wrap: wrap;
+    align-items: center;
+  }
+
+  .cardActions > * {
+    width: auto;
   }
 
   .price {
@@ -294,7 +523,10 @@
   .backLink,
   .mobileFilterTrigger,
   .card,
-  .image {
+  .image,
+  .compareButton,
+  .compareChipRemove,
+  .compareBarCta {
     transition: none;
   }
 

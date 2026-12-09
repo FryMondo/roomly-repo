@@ -2,6 +2,7 @@ import { BrowserRouter } from 'react-router-dom';
 import { AuthProvider } from '@/context/AuthContext';
 import { DevSettingsProvider } from '@/context/DevSettingsContext';
 import { LocaleProvider } from '@/context/LocaleContext';
+import { RoomComparisonProvider } from '@/context/RoomComparisonContext';
 import { ThemeProvider } from '@/context/ThemeContext';
 import { AppRouter } from './AppRouter';
 
@@ -11,9 +12,11 @@ export function App() {
       <LocaleProvider>
         <DevSettingsProvider>
           <AuthProvider>
-            <BrowserRouter>
-              <AppRouter />
-            </BrowserRouter>
+            <RoomComparisonProvider>
+              <BrowserRouter>
+                <AppRouter />
+              </BrowserRouter>
+            </RoomComparisonProvider>
           </AuthProvider>
         </DevSettingsProvider>
       </LocaleProvider>

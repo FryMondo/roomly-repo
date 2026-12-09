@@ -5,6 +5,7 @@ import {
   ChevronRight,
   ImageOff,
   Maximize2,
+  Scale,
   Users,
   Wrench,
   X,
@@ -16,6 +17,7 @@ import { useNativeDialog } from '@/components/media/useNativeDialog';
 import { Badge } from '@/components/ui/Badge';
 import { Button } from '@/components/ui/Button';
 import { useLocale } from '@/context/LocaleContext';
+import { useRoomComparison } from '@/context/RoomComparisonContext';
 import { interpolate } from '@/i18n';
 import type { Room, RoomAmenityKey } from '@/types';
 import { formatPricePerNight, formatRoomTitle } from '@/utils/formatters';
@@ -36,6 +38,7 @@ export function RoomDetailsModal({
   onClose,
 }: RoomDetailsModalProps) {
   const { locale, t } = useLocale();
+  const { maxRooms, isRoomSelected, isLimitReached, toggleRoom } = useRoomComparison();
   const dialogRef = useRef<HTMLDialogElement>(null);
   const titleId = useId();
   const [slideIndex, setSlideIndex] = useState(0);
@@ -76,6 +79,9 @@ export function RoomDetailsModal({
 
   const currentImage = images[slideIndex];
   const isMaintenance = room?.operationalStatus === 'maintenance';
+  const isCompared = room ? isRoomSelected(hotelId, room.id) : false;
+  const compareLimitReached = room ? !isCompared && isLimitReached(hotelId) : false;
+  const compareLimitTooltip = interpolate(t.rooms.comparison.limitTooltip, { max: maxRooms });
 
   return (
     <dialog
@@ -260,21 +266,42 @@ export function RoomDetailsModal({
           </div>
 
           <footer className={styles.footer}>
-            <Button variant="secondary" onClick={onClose}>
-              {t.common.actions.close}
-            </Button>
-            {isMaintenance ? (
-              <Button variant="primary" disabled>
-                {t.rooms.modal.unavailableButton}
+            <button
+              type="button"
+              className={`${styles.compareToggle} ${isCompared ? styles.compareToggleActive : ''}`}
+              aria-pressed={isCompared}
+              disabled={compareLimitReached}
+              title={compareLimitReached ? compareLimitTooltip : undefined}
+              aria-label={compareLimitReached ? compareLimitTooltip : undefined}
+              onClick={() => toggleRoom(hotelId, room.id)}
+            >
+              <Scale size={16} aria-hidden="true" />
+              <span>
+                {isCompared
+                  ? t.rooms.comparison.inComparisonButton
+                  : compareLimitReached
+                    ? interpolate(t.rooms.comparison.limitReachedButton, { max: maxRooms })
+                    : t.rooms.comparison.compareButton}
+              </span>
+            </button>
+
+            <div className={styles.footerRight}>
+              <Button variant="secondary" onClick={onClose}>
+                {t.common.actions.close}
               </Button>
-            ) : (
-              <Link
-                to={`/hotels/${hotelId}/rooms/${room.id}/book`}
-                className={styles.bookLink}
-              >
-                {t.rooms.modal.bookButton}
-              </Link>
-            )}
+              {isMaintenance ? (
+                <Button variant="primary" disabled>
+                  {t.rooms.modal.unavailableButton}
+                </Button>
+              ) : (
+                <Link
+                  to={`/hotels/${hotelId}/rooms/${room.id}/book`}
+                  className={styles.bookLink}
+                >
+                  {t.rooms.modal.bookButton}
+                </Link>
+              )}
+            </div>
           </footer>
         </div>
       ) : null}
