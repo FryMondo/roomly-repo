@@ -110,6 +110,25 @@ function compareCatalogItems(
       if (priceA !== priceB) return priceB - priceA;
       return a.hotel.name.localeCompare(b.hotel.name, 'uk');
     }
+    case 'rating_desc': {
+      const ratingA =
+        a.hotel.rating !== undefined && Number.isFinite(a.hotel.rating)
+          ? a.hotel.rating
+          : null;
+      const ratingB =
+        b.hotel.rating !== undefined && Number.isFinite(b.hotel.rating)
+          ? b.hotel.rating
+          : null;
+      if (ratingA === null && ratingB !== null) return 1;
+      if (ratingA !== null && ratingB === null) return -1;
+      if (ratingA !== null && ratingB !== null && ratingA !== ratingB) {
+        return ratingB - ratingA;
+      }
+      const reviewsA = a.hotel.reviewsCount ?? 0;
+      const reviewsB = b.hotel.reviewsCount ?? 0;
+      if (reviewsA !== reviewsB) return reviewsB - reviewsA;
+      return a.hotel.name.localeCompare(b.hotel.name, 'uk');
+    }
     case 'name_desc':
       return b.hotel.name.localeCompare(a.hotel.name, 'uk');
     case 'name_asc':
@@ -140,6 +159,16 @@ export function filterSortPaginateHotels(
   for (const hotel of hotels) {
     if (!matchesHotelSearch(hotel, params.query)) {
       continue;
+    }
+
+    if (params.minRating !== undefined && params.minRating > 0) {
+      if (
+        hotel.rating === undefined ||
+        !Number.isFinite(hotel.rating) ||
+        hotel.rating < params.minRating
+      ) {
+        continue;
+      }
     }
 
     const hotelRooms = roomsByHotel.get(hotel.id) ?? [];

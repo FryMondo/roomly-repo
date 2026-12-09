@@ -1,5 +1,5 @@
 import { X } from 'lucide-react';
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { useLocale } from '@/context/LocaleContext';
 import { interpolate } from '@/i18n';
 import { KNOWN_ROOM_TYPES, type RoomFilterParams } from '@/types';
@@ -28,6 +28,7 @@ export interface RoomFiltersPanelProps {
   mobileOpen: boolean;
   onMobileClose: () => void;
   idPrefix: string;
+  extraFilters?: ReactNode;
 }
 
 export function RoomFiltersPanel({
@@ -39,6 +40,7 @@ export function RoomFiltersPanel({
   mobileOpen,
   onMobileClose,
   idPrefix,
+  extraFilters,
 }: RoomFiltersPanelProps) {
   const { t } = useLocale();
   const todayIso = useMemo(() => getTodayInTimezone(), []);
@@ -308,6 +310,8 @@ export function RoomFiltersPanel({
           <p className={styles.groupHint}>{t.catalog.datesHint}</p>
         )}
       </fieldset>
+
+      {extraFilters}
     </aside>
   );
 }

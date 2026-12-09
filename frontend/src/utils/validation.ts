@@ -74,6 +74,7 @@ export function createBookingFormSchema(room: Room, todayIso: string, locale?: L
 const VALID_SORTS = new Set<HotelSortOption>([
   'price_asc',
   'price_desc',
+  'rating_desc',
   'name_asc',
   'name_desc',
 ]);
@@ -82,6 +83,12 @@ function parseOptionalPositiveNumber(raw: string | null): number | undefined {
   if (!raw || raw.trim() === '') return undefined;
   const parsed = Number(raw);
   return Number.isFinite(parsed) && parsed >= 0 ? parsed : undefined;
+}
+
+function parseOptionalMinRating(raw: string | null): number | undefined {
+  if (!raw || raw.trim() === '') return undefined;
+  const parsed = Number(raw);
+  return Number.isFinite(parsed) && parsed > 0 && parsed <= 5 ? parsed : undefined;
 }
 
 function parseOptionalIsoDate(raw: string | null): string | undefined {
@@ -157,6 +164,7 @@ export function hasAnyFilterInput(params: RoomFilterParams): boolean {
 export function parseCatalogSearchParams(searchParams: URLSearchParams): HotelsQueryParams {
   const query = searchParams.get('q')?.trim() || undefined;
   const roomFilters = parseRoomFilterSearchParams(searchParams);
+  const minRating = parseOptionalMinRating(searchParams.get('minRating'));
   const sortRaw = searchParams.get('sort') as HotelSortOption | null;
   const sort: HotelSortOption = sortRaw && VALID_SORTS.has(sortRaw) ? sortRaw : 'price_asc';
   const pageRaw = parseOptionalPositiveNumber(searchParams.get('page'));
@@ -165,6 +173,7 @@ export function parseCatalogSearchParams(searchParams: URLSearchParams): HotelsQ
   return {
     query,
     ...roomFilters,
+    minRating,
     sort,
     page,
   };
@@ -177,6 +186,14 @@ export function buildCatalogSearchParams(params: HotelsQueryParams): URLSearchPa
   filterParams.forEach((value, key) => {
     next.set(key, value);
   });
+  if (
+    params.minRating !== undefined &&
+    Number.isFinite(params.minRating) &&
+    params.minRating > 0 &&
+    params.minRating <= 5
+  ) {
+    next.set('minRating', String(params.minRating));
+  }
   if (params.sort && params.sort !== 'price_asc') {
     next.set('sort', params.sort);
   }

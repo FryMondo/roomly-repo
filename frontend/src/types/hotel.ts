@@ -66,7 +66,12 @@ export interface HotelCatalogItem {
   matchingRoomsCount: number;
 }
 
-export type HotelSortOption = 'price_asc' | 'price_desc' | 'name_asc' | 'name_desc';
+export type HotelSortOption =
+  | 'price_asc'
+  | 'price_desc'
+  | 'rating_desc'
+  | 'name_asc'
+  | 'name_desc';
 
 export interface RoomFilterParams {
   minPrice?: number;
@@ -79,6 +84,7 @@ export interface RoomFilterParams {
 
 export interface HotelsQueryParams extends RoomFilterParams {
   query?: string;
+  minRating?: number;
   sort?: HotelSortOption;
   page?: number;
   pageSize?: number;

@@ -20,11 +20,16 @@ export const catalogEn = {
   datesHint: 'Shows rooms that have at least one free night within the selected window.',
   dateRangeInvalid: 'End date must be later than start date.',
   clearDates: 'Clear dates',
+  minRatingLabel: 'Minimum rating',
+  minRatingAny: 'Any rating',
+  minRatingOption: '{rating}+ ★',
+  minRatingHint: 'Filters hotels by current average rating.',
   resetFilters: 'Reset filters',
   sortLabel: 'Sort by',
   sortOptions: {
     price_asc: 'Price: low to high',
     price_desc: 'Price: high to low',
+    rating_desc: 'Rating: high to low',
     name_asc: 'Name: A → Z',
     name_desc: 'Name: Z → A',
   },
@@ -38,7 +43,7 @@ export const catalogEn = {
   emptyNoHotelsDescription: 'There are currently no published hotels in the system.',
   emptyNoMatchesTitle: 'No hotels match your search',
   emptyNoMatchesDescription:
-    'Try changing your search query or resetting price, guests, room type, or date filters.',
+    'Try changing your search query or resetting price, guests, room type, date, or rating filters.',
   roomTypes: {
     Standard: 'Standard',
     Deluxe: 'Deluxe',

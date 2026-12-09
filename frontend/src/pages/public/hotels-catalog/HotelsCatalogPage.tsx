@@ -32,6 +32,7 @@ import {
 import styles from './HotelsCatalogPage.module.css';
 
 const INPUT_DEBOUNCE_MS = 450;
+const MIN_RATING_OPTIONS = [4, 4.5, 4.8] as const;
 
 export function HotelsCatalogPage() {
   const [searchParams, setSearchParams] = useSearchParams();
@@ -123,11 +124,23 @@ export function HotelsCatalogPage() {
   }, [queryParams, settings.dataSource, settings.delayMs, settings.scenario, reloadKey]);
 
   const hasRoomFilterInputs = hasAnyFilterInput(queryParams);
-  const hasAnyFilters = Boolean(queryParams.query || hasRoomFilterInputs);
+  const hasCatalogFilterInputs = hasRoomFilterInputs || queryParams.minRating !== undefined;
+  const hasAnyFilters = Boolean(queryParams.query || hasCatalogFilterInputs);
   const carriedFilterQuery = useMemo(
     () => buildRoomFilterQueryString(queryParams),
     [queryParams],
   );
+  const minRatingOptions = useMemo(() => {
+    const base: number[] = [...MIN_RATING_OPTIONS];
+    if (
+      queryParams.minRating !== undefined &&
+      !base.includes(queryParams.minRating)
+    ) {
+      base.push(queryParams.minRating);
+      base.sort((a, b) => a - b);
+    }
+    return base;
+  }, [queryParams.minRating]);
 
   const handleSearchSubmit = (event: React.FormEvent) => {
     event.preventDefault();
@@ -157,6 +170,7 @@ export function HotelsCatalogPage() {
         roomTypes: undefined,
         dateFrom: undefined,
         dateTo: undefined,
+        minRating: undefined,
       },
       true,
     );
@@ -215,7 +229,7 @@ export function HotelsCatalogPage() {
           >
             <SlidersHorizontal size={16} aria-hidden="true" />
             <span>{t.catalog.filtersTitle}</span>
-            {hasRoomFilterInputs ? (
+            {hasCatalogFilterInputs ? (
               <span className={styles.activeFilterDot} aria-hidden="true" />
             ) : null}
           </button>
@@ -227,11 +241,36 @@ export function HotelsCatalogPage() {
           filters={queryParams}
           onChange={handleRoomFiltersChange}
           onReset={handleResetRoomFilters}
-          hasActiveFilters={hasRoomFilterInputs}
+          hasActiveFilters={hasCatalogFilterInputs}
           hint={t.catalog.filtersRuleHint}
           mobileOpen={mobileFiltersOpen}
           onMobileClose={() => setMobileFiltersOpen(false)}
           idPrefix="catalog"
+          extraFilters={
+            <div className={styles.ratingFilterGroup}>
+              <label htmlFor="catalog-min-rating" className={styles.ratingFilterLabel}>
+                <Star size={14} className={styles.ratingStar} aria-hidden="true" />
+                <span>{t.catalog.minRatingLabel}</span>
+              </label>
+              <select
+                id="catalog-min-rating"
+                className={styles.select}
+                value={queryParams.minRating !== undefined ? String(queryParams.minRating) : ''}
+                onChange={(event) => {
+                  const val = event.target.value ? Number(event.target.value) : undefined;
+                  updateUrlParams({ minRating: val }, true);
+                }}
+              >
+                <option value="">{t.catalog.minRatingAny}</option>
+                {minRatingOptions.map((value) => (
+                  <option key={value} value={String(value)}>
+                    {interpolate(t.catalog.minRatingOption, { rating: value.toFixed(1) })}
+                  </option>
+                ))}
+              </select>
+              <p className={styles.ratingFilterHint}>{t.catalog.minRatingHint}</p>
+            </div>
+          }
         />
 
         <section className={styles.resultsArea}>
@@ -250,6 +289,7 @@ export function HotelsCatalogPage() {
               >
                 <option value="price_asc">{t.catalog.sortOptions.price_asc}</option>
                 <option value="price_desc">{t.catalog.sortOptions.price_desc}</option>
+                <option value="rating_desc">{t.catalog.sortOptions.rating_desc}</option>
                 <option value="name_asc">{t.catalog.sortOptions.name_asc}</option>
                 <option value="name_desc">{t.catalog.sortOptions.name_desc}</option>
               </select>
