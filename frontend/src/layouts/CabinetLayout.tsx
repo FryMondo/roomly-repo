@@ -30,17 +30,18 @@ export function CabinetLayout({ section, adminManagerContext = false }: CabinetL
   const { pathname } = useLocation();
 
   const isManagerContext = section === 'manager' && adminManagerContext && Boolean(managerId);
-  const targetManager = isManagerContext ? getMockManagerById(managerId) : undefined;
-  const fallbackUser = isManagerContext && !targetManager && managerId
-    ? findMockUserById(managerId)
-    : undefined;
+  const storeManager = isManagerContext && managerId ? findMockUserById(managerId) : undefined;
+  const seedManager = isManagerContext ? getMockManagerById(managerId) : undefined;
   const managerDisplayName = isManagerContext
-    ? targetManager
-      ? getManagerDisplayName(targetManager, locale)
-      : fallbackUser?.fullName || fallbackUser?.email ||
-        interpolate(t.cabinets.manager.adminContext.unknownManager, {
-          id: managerId ?? '',
-        })
+    ? storeManager
+      ? locale === 'en' && seedManager && seedManager.fullName === storeManager.fullName
+        ? seedManager.fullNameEn
+        : storeManager.fullName?.trim() || storeManager.email
+      : seedManager
+        ? getManagerDisplayName(seedManager, locale)
+        : interpolate(t.cabinets.manager.adminContext.unknownManager, {
+            id: managerId ?? '',
+          })
     : '';
 
   const managerLink = (subPath: string) =>

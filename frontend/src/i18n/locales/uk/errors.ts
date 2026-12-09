@@ -28,4 +28,12 @@ export const errorsUk = {
     unavailableDescription: 'Платформа або один із мікросервісів тимчасово не відповідає. Повторіть спробу через кілька хвилин.',
     goToLogin: 'Перейти до входу',
   },
+  admin: {
+    selfRoleChangeForbidden: 'Ви не можете змінювати власну роль адміністратора.',
+    selfBlockForbidden: 'Ви не можете заблокувати власний обліковий запис.',
+    lastAdminRequired: 'У системі має залишатися щонайменше один активний адміністратор (ADMIN).',
+    moderationAlreadyReviewed: 'Цю заявку на модерацію вже опрацьовано.',
+    invalidManagerAssignment: 'Призначити можна лише активного користувача з роллю HOTEL_STAFF.',
+    rejectionCommentRequired: 'Вкажіть причину відхилення (щонайменше 5 символів).',
+  },
 } as const;

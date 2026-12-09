@@ -1,7 +1,16 @@
 import { Navigate, Route, Routes } from 'react-router-dom';
 import { CabinetLayout } from '@/layouts/CabinetLayout';
 import { PublicLayout } from '@/layouts/PublicLayout';
-import { AdminScaffoldPage } from '@/pages/admin/AdminScaffoldPage';
+import { AdminBookingsPage } from '@/pages/admin/bookings/AdminBookingsPage';
+import { AdminDashboardPage } from '@/pages/admin/dashboard/AdminDashboardPage';
+import { AdminHotelDetailsPage } from '@/pages/admin/hotel-details/AdminHotelDetailsPage';
+import { AdminHotelsPage } from '@/pages/admin/hotels/AdminHotelsPage';
+import { AdminManagersPage } from '@/pages/admin/managers/AdminManagersPage';
+import { AdminModerationDetailsPage } from '@/pages/admin/moderation-details/AdminModerationDetailsPage';
+import { AdminModerationPage } from '@/pages/admin/moderation/AdminModerationPage';
+import { AdminRolesPage } from '@/pages/admin/roles/AdminRolesPage';
+import { AdminUserDetailsPage } from '@/pages/admin/user-details/AdminUserDetailsPage';
+import { AdminUsersPage } from '@/pages/admin/users/AdminUsersPage';
 import { LoginPage } from '@/pages/auth/LoginPage';
 import { RegisterPage } from '@/pages/auth/RegisterPage';
 import { BookingPage } from '@/pages/client/booking/BookingPage';
@@ -129,19 +138,16 @@ export function AppRouter() {
         }
       >
         <Route index element={<Navigate to={ROUTES.adminDashboard} replace />} />
-        <Route path="dashboard" element={<AdminScaffoldPage pageKey="dashboard" />} />
-        <Route path="hotels" element={<AdminScaffoldPage pageKey="hotels" />} />
-        <Route path="hotels/:hotelId" element={<AdminScaffoldPage pageKey="hotelDetails" />} />
-        <Route path="users" element={<AdminScaffoldPage pageKey="users" />} />
-        <Route path="users/:userId" element={<AdminScaffoldPage pageKey="userDetails" />} />
-        <Route path="managers" element={<AdminScaffoldPage pageKey="managers" />} />
-        <Route path="roles" element={<AdminScaffoldPage pageKey="roles" />} />
-        <Route path="moderation" element={<AdminScaffoldPage pageKey="moderation" />} />
-        <Route
-          path="moderation/:requestId"
-          element={<AdminScaffoldPage pageKey="moderationDetails" />}
-        />
-        <Route path="bookings" element={<AdminScaffoldPage pageKey="bookings" />} />
+        <Route path="dashboard" element={<AdminDashboardPage />} />
+        <Route path="hotels" element={<AdminHotelsPage />} />
+        <Route path="hotels/:hotelId" element={<AdminHotelDetailsPage />} />
+        <Route path="users" element={<AdminUsersPage />} />
+        <Route path="users/:userId" element={<AdminUserDetailsPage />} />
+        <Route path="managers" element={<AdminManagersPage />} />
+        <Route path="roles" element={<AdminRolesPage />} />
+        <Route path="moderation" element={<AdminModerationPage />} />
+        <Route path="moderation/:requestId" element={<AdminModerationDetailsPage />} />
+        <Route path="bookings" element={<AdminBookingsPage />} />
       </Route>
     </Routes>
   );

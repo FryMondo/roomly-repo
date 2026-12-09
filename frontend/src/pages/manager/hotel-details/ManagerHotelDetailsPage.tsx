@@ -115,6 +115,7 @@ export function ManagerHotelDetailsPage() {
     activeRoomsCount,
     maintenanceRoomsCount,
     pendingModerationRequest,
+    latestModerationRequest,
   } = details;
   const hd = t.cabinets.manager.hotelDetails;
   const status = hotel.moderationStatus ?? 'approved';
@@ -166,6 +167,20 @@ export function ManagerHotelDetailsPage() {
           {hotel.moderationComment ? (
             <span>
               {hd.rejectedReasonLabel} {hotel.moderationComment}
+            </span>
+          ) : null}
+        </div>
+      ) : null}
+
+      {status === 'approved' &&
+      !pendingModerationRequest &&
+      latestModerationRequest?.type === 'hotel_update' &&
+      latestModerationRequest.status === 'rejected' ? (
+        <div className={styles.dangerBanner} role="alert">
+          <strong>{hd.rejectedUpdateNotice}</strong>
+          {latestModerationRequest.comment ? (
+            <span>
+              {hd.rejectedReasonLabel} {latestModerationRequest.comment}
             </span>
           ) : null}
         </div>

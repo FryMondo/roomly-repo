@@ -30,4 +30,12 @@ export const errorsEn = {
       'The platform or one of its microservices is temporarily unresponsive. Please try again in a few minutes.',
     goToLogin: 'Go to Sign In',
   },
+  admin: {
+    selfRoleChangeForbidden: 'You cannot change your own administrator role.',
+    selfBlockForbidden: 'You cannot block your own account.',
+    lastAdminRequired: 'At least one active administrator (ADMIN) must remain in the system.',
+    moderationAlreadyReviewed: 'This moderation request has already been reviewed.',
+    invalidManagerAssignment: 'Only an active user with the HOTEL_STAFF role can be assigned.',
+    rejectionCommentRequired: 'Please provide a rejection reason (at least 5 characters).',
+  },
 } as const;

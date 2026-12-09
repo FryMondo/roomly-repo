@@ -9,6 +9,7 @@ interface ConfirmActionDialogProps {
   message: string;
   keepLabel: string;
   confirmLabel: string;
+  confirmVariant?: 'danger' | 'primary';
   isBusy?: boolean;
   onClose: () => void;
   onConfirm: () => void;
@@ -20,6 +21,7 @@ export function ConfirmActionDialog({
   message,
   keepLabel,
   confirmLabel,
+  confirmVariant = 'danger',
   isBusy = false,
   onClose,
   onConfirm,
@@ -38,9 +40,9 @@ export function ConfirmActionDialog({
       aria-describedby={descId}
     >
       <div className={styles.confirmDialogBody}>
-        <h1 id={titleId} className={styles.confirmDialogTitle}>
+        <h2 id={titleId} className={styles.confirmDialogTitle}>
           {title}
-        </h1>
+        </h2>
         <p id={descId} className={styles.confirmDialogMessage}>
           {message}
         </p>
@@ -56,7 +58,7 @@ export function ConfirmActionDialog({
           </Button>
           <Button
             type="button"
-            variant="danger"
+            variant={confirmVariant}
             disabled={isBusy}
             onClick={onConfirm}
           >

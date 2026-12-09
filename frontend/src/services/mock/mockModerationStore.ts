@@ -4,9 +4,50 @@ import { readJson, removeKey, writeJson } from './storage';
 
 export const MOCK_MODERATION_STORAGE_KEY = 'roomly_mock_moderation_v1';
 
+function buildSeedModerationRequests(): ModerationRequest[] {
+  return [
+    {
+      id: 'seed-mod-new-1',
+      hotelId: 'hotel-9',
+      hotelName: 'Поділля Бутик Готель',
+      managerId: '22222222-2222-4222-8222-222222222222',
+      type: 'new_hotel',
+      status: 'pending',
+      submittedAt: '2026-10-06T09:15:00.000Z',
+    },
+    {
+      id: 'seed-mod-upd-1',
+      hotelId: 'hotel-2',
+      hotelName: 'Гранд Готель Львів Резиденс',
+      managerId: '22222222-2222-4222-8222-222222222222',
+      type: 'hotel_update',
+      status: 'pending',
+      proposedChanges: {
+        name: 'Гранд Готель Львів Резиденс',
+        buildingNumber: '13А',
+        address: 'м. Львів, вул. Проспект Свободи, буд. 13А',
+        shortDescription:
+          'Оновлений історичний готель біля Оперного театру з панорамним СПА-комплексом, авторським рестораном та консьєрж-сервісом 24/7.',
+        description:
+          'Гранд Готель Львів Резиденс розташований у серці історичного центру на проспекті Свободи. Після оновлення 2026 року готель поєднує автентичну архітектуру XIX століття з сучасним рівнем комфорту.\n\nДо послуг гостей панорамний СПА-комплекс із критим басейном, ресторан сучасної галицької кухні, бізнес-лаунж і цілодобовий консьєрж-сервіс.',
+      },
+      submittedAt: '2026-10-06T11:40:00.000Z',
+    },
+  ];
+}
+
 function readAll(): ModerationRequest[] {
-  const raw = readJson<unknown>(MOCK_MODERATION_STORAGE_KEY, []);
-  if (!Array.isArray(raw)) return [];
+  if (typeof window === 'undefined') {
+    return buildSeedModerationRequests();
+  }
+
+  const raw = readJson<unknown>(MOCK_MODERATION_STORAGE_KEY, null);
+  if (!Array.isArray(raw)) {
+    const seeds = buildSeedModerationRequests();
+    writeJson(MOCK_MODERATION_STORAGE_KEY, seeds);
+    return seeds;
+  }
+
   return raw.filter(
     (item): item is ModerationRequest =>
       Boolean(item) &&
@@ -23,6 +64,26 @@ function writeAll(requests: ModerationRequest[]): void {
 export const mockModerationStore = {
   list(): ModerationRequest[] {
     return readAll();
+  },
+
+  getById(requestId: string): ModerationRequest | undefined {
+    return readAll().find((req) => req.id === requestId);
+  },
+
+  update(
+    requestId: string,
+    patch: Partial<ModerationRequest>,
+  ): ModerationRequest | undefined {
+    const all = readAll();
+    const index = all.findIndex((req) => req.id === requestId);
+    if (index === -1) return undefined;
+    const updated: ModerationRequest = {
+      ...all[index],
+      ...patch,
+    };
+    all[index] = updated;
+    writeAll(all);
+    return updated;
   },
 
   listByManager(managerId: string): ModerationRequest[] {
