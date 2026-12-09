@@ -25,6 +25,7 @@ export interface ModerationRequest {
   type: ModerationRequestType;
   status: ModerationRequestStatus;
   proposedChanges?: HotelSignificantChanges;
+  previousValues?: HotelSignificantChanges;
   submittedAt: string;
   reviewedAt?: string;
   comment?: string;

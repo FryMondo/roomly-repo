@@ -1,4 +1,18 @@
 import type {
+  AdminBookingItem,
+  AdminBookingsQuery,
+  AdminDashboardData,
+  AdminHotelDetails,
+  AdminHotelItem,
+  AdminHotelsQuery,
+  AdminManagerItem,
+  AdminModerationQuery,
+  AdminModerationRequestDetails,
+  AdminModerationRequestItem,
+  AdminRolesOverview,
+  AdminUserDetails,
+  AdminUserListItem,
+  AdminUsersQuery,
   AuthSession,
   Booking,
   CreateBookingInput,
@@ -24,6 +38,7 @@ import type {
   UpdateProfileInput,
   UpdateRoomInput,
   User,
+  UserRole,
 } from '@/types';
 
 export interface HotelRepository {
@@ -83,10 +98,37 @@ export interface ManagerRepository {
   listManagerGuests(managerId: string, search?: string): Promise<ManagerGuestSummary[]>;
 }
 
+export interface AdminRepository {
+  getAdminDashboard(): Promise<AdminDashboardData>;
+  listAllHotels(query?: AdminHotelsQuery): Promise<AdminHotelItem[]>;
+  getAdminHotelDetails(hotelId: string): Promise<AdminHotelDetails>;
+  assignHotelManager(hotelId: string, managerId: string): Promise<AdminHotelDetails>;
+  listUsers(query?: AdminUsersQuery): Promise<AdminUserListItem[]>;
+  getUserById(userId: string): Promise<AdminUserDetails>;
+  updateUserRole(userId: string, role: UserRole): Promise<User>;
+  toggleUserBlocked(userId: string, isBlocked: boolean): Promise<User>;
+  listManagers(): Promise<AdminManagerItem[]>;
+  getRolesOverview(): Promise<AdminRolesOverview>;
+  listModerationRequests(query?: AdminModerationQuery): Promise<AdminModerationRequestItem[]>;
+  getModerationRequest(requestId: string): Promise<AdminModerationRequestDetails>;
+  approveModerationRequest(
+    requestId: string,
+    comment?: string,
+  ): Promise<AdminModerationRequestDetails>;
+  rejectModerationRequest(
+    requestId: string,
+    comment: string,
+  ): Promise<AdminModerationRequestDetails>;
+  listAllBookings(query?: AdminBookingsQuery): Promise<AdminBookingItem[]>;
+  confirmAdminBooking(bookingId: string): Promise<AdminBookingItem>;
+  cancelAdminBooking(bookingId: string): Promise<AdminBookingItem>;
+}
+
 export interface ServiceRegistry {
   hotels: HotelRepository;
   rooms: RoomRepository;
   bookings: BookingRepository;
   auth: AuthRepository;
   manager: ManagerRepository;
+  admin: AdminRepository;
 }

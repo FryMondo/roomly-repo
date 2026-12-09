@@ -42,6 +42,10 @@ function assertManagerAccess(effectiveManagerId: string): User {
     throw ApiError.fromStatus(403);
   }
   if (actor.role === 'ADMIN') {
+    const targetManager = findById(effectiveManagerId);
+    if (!targetManager) {
+      throw ApiError.fromStatus(404);
+    }
     return actor;
   }
   if (actor.role === 'HOTEL_STAFF' && actor.id === effectiveManagerId) {

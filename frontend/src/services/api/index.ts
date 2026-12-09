@@ -1,4 +1,5 @@
 import type { ServiceRegistry } from '@/services/contracts';
+import { adminApiRepository } from './adminApiRepository';
 import { authApiRepository } from './authApiRepository';
 import { bookingApiRepository } from './bookingApiRepository';
 import { hotelApiRepository } from './hotelApiRepository';
@@ -11,4 +12,5 @@ export const apiServices: ServiceRegistry = {
   bookings: bookingApiRepository,
   auth: authApiRepository,
   manager: managerApiRepository,
+  admin: adminApiRepository,
 };

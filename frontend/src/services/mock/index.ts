@@ -1,4 +1,5 @@
 import type { ServiceRegistry } from '@/services/contracts';
+import { adminMockRepository } from './adminMockRepository';
 import { authMockRepository } from './authMockRepository';
 import { bookingMockRepository } from './bookingMockRepository';
 import { hotelMockRepository } from './hotelMockRepository';
@@ -11,4 +12,5 @@ export const mockServices: ServiceRegistry = {
   bookings: bookingMockRepository,
   auth: authMockRepository,
   manager: managerMockRepository,
+  admin: adminMockRepository,
 };
